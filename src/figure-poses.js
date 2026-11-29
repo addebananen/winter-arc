@@ -356,3 +356,9 @@ poses.rower = {keys: [
   {p: [66, 132], t: 30, limbs: {ln: {w: [118, 134], foot: 120, pref: [0, -1]}, lf: {w: [116, 135], foot: 120, pref: [0, -1]}, an: {w: [122, 112]}, af: {w: [120, 112]}}},
   {p: [44, 132], t: -22, limbs: {ln: {w: [118, 134], foot: 120, pref: [0, -1]}, lf: {w: [116, 135], foot: 120, pref: [0, -1]}, an: {w: [74, 104]}, af: {w: [72, 104]}}},
 ], dur: 2.2, scene: [['line', 20, 140, 150, 140, 6], ['line', 122, 120, 134, 140, 5], ['pulley', 140, 116]]};
+
+// ---------- machine row (migration 039): seated, chest on the pad, handles pulled to the stomach ----------
+poses['machine-row'] = {keys: [
+  {p: [80, 108], t: 8, limbs: {...seatedLegs(112), an: {r: [44, 4]}, af: {r: [44, 4]}}},
+  {p: [80, 108], t: 8, limbs: {...seatedLegs(112), an: {r: [10, 12]}, af: {r: [10, 12]}}},
+], equipment: 'none', handles: true, scene: [['line', 64, 115, 98, 115, 8], ['post', 80, 119], ['pad', 100, 58, 102, 92], ['post', 140, 30], ['line', 140, 76, 128, 76, 4]]};

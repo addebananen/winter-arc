@@ -38,7 +38,8 @@ export const MIGRATIONS=[
  '035_cardio_machines',
  '036_repair_squad_feed',
  '037_reaction_push',
- '038_finish_overnight_workout'
+ '038_finish_overnight_workout',
+ '039_machine_row'
 ];
 
 // Migrations the database is missing, or null while unknown (offline, or 028 not installed yet).
