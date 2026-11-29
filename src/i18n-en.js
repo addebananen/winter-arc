@@ -3109,4 +3109,7 @@ export default {
  "relativa ranker väntar": "relative ranks waiting",
  "Pass pågår": "Workout in progress",
  "Återuppta": "Resume",
+ "Maskinrodd": "Machine row",
+ "Ställ in sätet så att handtagen är i höjd med nedre delen av bröstet och bröstet vilar mot dynan.": "Set the seat so the handles are level with your lower chest and your chest rests on the pad.",
+ "Dra handtagen mot magen med armbågarna nära kroppen, kläm ihop skulderbladen och släpp tillbaka kontrollerat.": "Pull the handles to your stomach with your elbows close to your body, squeeze your shoulder blades and let them back under control.",
 };
