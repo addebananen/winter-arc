@@ -3296,4 +3296,8 @@ export default {
  "Pauser räknas bort genom att ange en kortare tid.": "Leave out breaks by entering a shorter time.",
  "En registrering per aktivitet och dag.": "One entry per activity and day.",
  "du fortsätter utvecklas, även här.": "you keep growing, even here.",
+ "Börja passet": "Start the workout",
+ "som ovan": "as above",
+ "Välj ett lagom mål.": "Choose a sensible goal.",
+ "Fler repetitioner höjer poängen utifrån faktiskt registrerad mängd, upp till gränserna.": "More reps raise the score based on the amount actually logged, up to the limits.",
 };
