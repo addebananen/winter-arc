@@ -5,5 +5,8 @@ export const config = {
  googleEnabled: true,
  developmentModes: false,
  // Public Web Push (VAPID) key. The private key lives in Supabase Vault, never here.
+ // Contact for questions about personal data, shown in the privacy policy (an e-mail address or a link).
+ // Fill in before a public release.
+ privacyContact: '',
  vapidPublicKey: 'BP38epkdSfazD8v0jLA5_oEfel0v3ausKRFhSf0UqcU_4SYQlZdQJ52L9xZ4IpqaU3zdGCefDVAqgQrWg_CzkQQ'
 };
