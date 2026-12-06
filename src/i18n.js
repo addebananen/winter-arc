@@ -36,6 +36,10 @@ const patterns = {
     [/^(.+) har (\d+) loggade set\.$/, (m, name, n) => `${translate(name)} has ${n} logged ${n === '1' ? 'set' : 'sets'}.`],
     [/^Ta bort (.+) som vän$/, (m, name) => `Remove ${name} as a friend`],
     [/^Saknar ([0-9, ]+)\. Kör de filerna i supabase\/ i ordning\.$/, (m, list) => `Missing ${list}. Run those files in supabase/ in order.`],
+    [/^(.+), alla mål klara$/, (m, day) => `${translate(day)}, all goals done`],
+    [/^(.+): (förenklad )?rörelsedemonstration$/, (m, name, simple) => `${translate(name)}: ${simple ? 'simplified ' : ''}movement demo`],
+    [/^nästa rank (.+)$/, (m, rank) => `next rank ${translate(rank)}`],
+    [/^Måldatum (.+)$/, (m, day) => `Target date ${translate(day)}`],
     [/^Startnivå sparad: (.+)\.$/, (m, level) => `Starting level saved: ${translate(level)}.`],
     [/^Nästa pass senast (idag|imorgon|på [a-zåäö]+)\.$/, (m, when) => `Next workout by ${whenEn(when)}.`],
     [/^Träna senast (idag|imorgon|på [a-zåäö]+) för att hålla flamman vid liv\.$/, (m, when) => `Train by ${whenEn(when)} to keep the flame alive.`],
@@ -80,6 +84,8 @@ export function translate(text, to = lang) {
     if (t !== null) { out = into + t; break; }
   }
   if (out === null) out = joinParts(text, ', ', ', ', to) ?? joinParts(text, ' → ', ' → ', to);
+  // A name followed by a separator, e.g. 'Höftböjarstretch i utfall ·' before the next part.
+  if (out === null && / ·$/.test(text)) { const t = translate(text.slice(0, -2), to); if (t !== text.slice(0, -2)) out = t + ' ·'; }
   if (out === null) out = text;
   if (memo.size < 20000) memo.set(text, out);
   return out;
