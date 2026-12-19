@@ -148,7 +148,7 @@ export const voices = {
   // A personal record: a quick bright sparkle.
   pr(o, t) { sparkle(o, t, 4, 10, .05, .07); },
   // Rest countdown 3-2-1: a soft wood tick.
-  tick(o, t) { tone(o, t, {f: 1320, peak: .3, decay: .06, partials: [[1, 1], [2.02, .25]], send: .05}); hiss(o, t, {dur: .012, f: 4200, q: .9, peak: .06}); },
+  tick(o, t) { tone(o, t, {f: 1320, peak: .4, decay: .06, partials: [[1, 1], [2.02, .25]], send: .05}); hiss(o, t, {dur: .012, f: 4200, q: .9, peak: .06}); },
   // Rest is over: a two-tone bell.
   go(o, t) { bell(o, t, stepNote(3), .11, 1); bell(o, t + .13, stepNote(5), .13, 1.4); },
   // A workout saved: a short victory chord with a lift into it.
@@ -178,15 +178,16 @@ export const voices = {
   },
   combo(o, t) { voices.correct(o, t); bell(o, t + .11, 112, .04, .6, .6); },
   miss(o, t) {
-    tone(o, t, {f: 180, peak: .24, decay: .13, type: 'triangle', glideFrom: 1.4, glideTime: .05, lp: 1800, send: 0});
+    // Overtones at 2x and 3x so the low thud still reaches a phone speaker, which drops most below 400 Hz.
+    tone(o, t, {f: 180, peak: .2, decay: .14, type: 'triangle', glideFrom: 1.4, glideTime: .05, partials: [[1, 1], [2, .6], [3, .3]], lp: 2200, send: 0});
     hiss(o, t, {dur: .06, type: 'lowpass', f: 900, peak: .08, send: 0});
   },
   // One star on the result screen; `n` (0, 1, 2) climbs.
   star(o, t, {n = 0} = {}) { bell(o, t, stepNote(10 + n * 2), .1, .9, .5); sparkle(o, t + .04, 2, 12 + n * 2, .04, .035); },
   // Something failed: two soft low bumps, never a buzzer.
   error(o, t) {
-    tone(o, t, {f: 330, peak: .16, decay: .08, type: 'triangle', lp: 1600, send: 0});
-    tone(o, t + .11, {f: 294, peak: .14, decay: .1, type: 'triangle', lp: 1600, send: 0});
+    tone(o, t, {f: 330, peak: .18, decay: .08, type: 'triangle', partials: [[1, 1], [2, .45]], lp: 2000, send: 0});
+    tone(o, t + .11, {f: 294, peak: .16, decay: .1, type: 'triangle', partials: [[1, 1], [2, .45]], lp: 2000, send: 0});
   },
 };
 

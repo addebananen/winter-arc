@@ -5,7 +5,7 @@ import * as Q from './squad-share.js';
 export function createSquadActions(d) {
   const {I, esc, button, ui} = d;
   const attached = new Map(); // event key → photo path, for this session's "photo added" state
-  let barTimer = null, bar = null;
+  let barTimer = null, bar = null, slimTimer = null;
   const state = () => d.getState();
   const demo = () => d.getMode() === 'demo';
   const posts = () => demo() ? d.demoPosts() : d.getSocial().posts;
@@ -21,9 +21,12 @@ export function createSquadActions(d) {
     const h = state().habits.find(x => x.id === bar.habitId);
     root().innerHTML = ui.shareBar({name: h?.name || '', shared: Q.isShared(state(), bar.day, bar.habitId), always: Q.isAlways(state(), bar.habitId), xpText: bar.xpText, habitId: bar.habitId, day: bar.day});
     clearTimeout(barTimer); barTimer = setTimeout(hideBar, 9000);
+    // After a few seconds it shrinks to one line so the next habits show; touching it keeps it full and open.
+    clearTimeout(slimTimer); slimTimer = setTimeout(() => document.querySelector('#sq-share-root .sq-share-bar')?.classList.add('compact'), 3500);
+    const r = root(); if (!r.dataset.hold) { r.dataset.hold = '1'; r.addEventListener('pointerdown', () => { clearTimeout(slimTimer); r.querySelector('.sq-share-bar')?.classList.remove('compact'); if (bar) { clearTimeout(barTimer); barTimer = setTimeout(hideBar, 9000); } }); }
   }
   function hideBar() {
-    clearTimeout(barTimer); bar = null;
+    clearTimeout(barTimer); clearTimeout(slimTimer); bar = null;
     const el = document.querySelector('#sq-share-root .sq-share-bar');
     if (!el) return;
     el.classList.add('leaving'); setTimeout(() => { if (!bar) document.getElementById('sq-share-root')?.replaceChildren(); }, 260);

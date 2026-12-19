@@ -104,6 +104,10 @@ body:has(.sq-share-bar:not(.leaving)) #toast{bottom:calc(220px + env(safe-area-i
 @media(min-width:701px){#sq-share-root{bottom:28px}}
 .sq-share-bar{pointer-events:auto;position:relative;display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;width:100%;max-width:440px;padding:14px 8px 10px 16px;border-radius:22px;background:#203431f2;border:1px solid #4f7d72;box-shadow:0 18px 40px #050b0caa;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:sq-up .35s cubic-bezier(.2,.9,.3,1.2) both}
 .sq-share-bar.leaving{animation:sq-down .25s ease-in both}
+.sq-share-bar.compact{padding:6px 6px 6px 16px}
+.sq-share-bar.compact .sq-share-always,.sq-share-bar.compact .sq-share-text small,.sq-share-bar.compact .sq-share-name{display:none}
+.sq-share-bar.compact .sq-share-btn{min-height:36px}.sq-share-bar.compact .sq-share-close{width:34px;height:34px}
+body:has(.sq-share-bar.compact:not(.leaving)) #toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 .sq-share-text{min-width:0}
 .sq-share-text small{display:block;font-size:11px;color:var(--gold);font-weight:650}
 .sq-share-text strong{display:block;font-size:14px}

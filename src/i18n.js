@@ -20,7 +20,8 @@ const weekdays = {måndag: 'Monday', tisdag: 'Tuesday', onsdag: 'Wednesday', tor
 const months = {januari: 'January', februari: 'February', mars: 'March', april: 'April', maj: 'May', juni: 'June', juli: 'July', augusti: 'August', september: 'September', oktober: 'October', november: 'November', december: 'December'};
 const shortMonths = {jan: 'Jan', feb: 'Feb', mars: 'Mar', apr: 'Apr', maj: 'May', juni: 'Jun', juli: 'Jul', aug: 'Aug', sep: 'Sep', okt: 'Oct', nov: 'Nov', dec: 'Dec'};
 // Verb + name ("Redigera Läs en bok"): the name is translated on its own.
-const prefixes = {en: [['Redigera ', 'Edit '], ['Registrera ', 'Log '], ['Ångra ', 'Undo '], ['Öppna ', 'Open '], ['Välj ', 'Choose '], ['Ta bort ', 'Remove '], ['Lägg till ', 'Add '], ['Byt till ', 'Switch to '], ['Spara ', 'Save ']], sv: []};
+const prefixes = {en: [['Redigera ', 'Edit '], ['Registrera ', 'Log '], ['Ångra ', 'Undo '], ['Öppna ', 'Open '], ['Välj ', 'Choose '], ['Ta bort ', 'Remove '], ['Lägg till ', 'Add '], ['Byt till ', 'Switch to '], ['Spara ', 'Save '], ['Visa ', 'Show '], ['Till ', 'Until ']], sv: []};
+const singular = {workouts: 'workout', pages: 'page', times: 'time', habits: 'habit', sets: 'set', sessions: 'session', glasses: 'glass', steps: 'step'};
 const patterns = {
   en: [
     [/^Välkommen tillbaka, (.+)\. Varje litet steg räknas\.$/, (m, name) => `Welcome back, ${name}. Every small step counts.`],
@@ -74,13 +75,15 @@ export function translate(text, to = lang) {
   const dict = to === 'en' ? en : sv, memo = cache[to];
   if (memo.has(text)) return memo.get(text);
   let out = lookup(text, dict);
+  // "1 / 1 workouts" reads "1 / 1 workout": a goal of one takes the singular.
+  if (out !== null && to === 'en') out = out.replace(/(\/ 1 )([a-z]+)$/, (m, a, w) => a + (singular[w] || w));
   if (out === null) for (const [re, fn] of patterns[to]) if (re.test(text)) { out = text.replace(re, fn); break; }
   if (out === null && to === 'en') out = date(text);
   // Long texts are often several known sentences or " · "-joined parts.
   if (out === null) out = joinParts(text, /(?<=[.!?])\s+/, ' ', to) ?? joinParts(text, ' · ', ' · ', to);
   // A verb followed by a known name, e.g. "Redigera Läs en bok".
   if (out === null) for (const [from, into] of prefixes[to]) if (text.startsWith(from)) {
-    const rest = text.slice(from.length), t = lookup(rest, to === 'en' ? en : sv);
+    const rest = text.slice(from.length), t = lookup(rest, to === 'en' ? en : sv) ?? (to === 'en' ? date(rest) : null);
     if (t !== null) { out = into + t; break; }
   }
   if (out === null) out = joinParts(text, ', ', ', ', to) ?? joinParts(text, ' → ', ' → ', to);

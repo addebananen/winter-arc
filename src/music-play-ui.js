@@ -73,10 +73,11 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       if (!waiting || c != null || f.loud || f.t < A.busyUntil() || quietSince == null) quietSince = f.t;
       // Sound without a clear note (several strings ringing, noise): a different hint.
       const dt = lastT == null ? 0 : Math.min(.2, Math.max(0, f.t - lastT)); lastT = f.t;
-      if (!waiting || c != null) muddy = 0; else if (f.loud && f.t >= A.busyUntil()) muddy += dt;
+      // It drains while quiet, so scattered noise never adds up; a long silence hands over to the quiet hint.
+      if (!waiting || c != null) muddy = 0; else if (f.loud && f.t >= A.busyUntil()) muddy += dt; else muddy = Math.max(0, muddy - dt * 1.5);
       const deaf = g.root.querySelector('.mg-deaf');
       if (deaf) {
-        const kind = muddy > 2.5 ? 'muddy' : waiting && f.t - quietSince > 5 ? 'quiet' : '';
+        const kind = waiting && f.t - quietSince > 5 ? 'quiet' : muddy > 2.5 ? 'muddy' : '';
         deaf.hidden = !kind;
         if (kind && deaf.dataset.kind !== kind) { deaf.dataset.kind = kind; deaf.textContent = kind === 'muddy' ? 'Jag hör ljud men ingen tydlig ton. Spela en sträng i taget och dämpa de andra.' : 'Jag hör ingen ton. Håll telefonen närmare instrumentet, eller byt till Tryck på skärmen.'; }
       }

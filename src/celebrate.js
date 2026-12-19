@@ -79,8 +79,8 @@ function countUp(prev, same) {
   }
 }
 // Rows that scroll sideways (tabs, chips, the skill tree) fade at the edge that has more to show.
-function edges() {
-  for (const el of document.querySelectorAll('.sk-map-wrap,.tabs,.chips')) {
+export function edges() {
+  for (const el of document.querySelectorAll('.sk-map-wrap,.tabs,.chips,.fitness-tabs,.char-forms-row')) {
     const update = () => { const max = el.scrollWidth - el.clientWidth; el.classList.toggle('fade-l', el.scrollLeft > 4); el.classList.toggle('fade-r', max > 4 && el.scrollLeft < max - 4); };
     update();
     if (!el.dataset.fades) { el.dataset.fades = '1'; el.addEventListener('scroll', update, {passive: true}); }
@@ -142,6 +142,16 @@ export function perfectDay(text = 'Alla dagens vanor är klara.') {
   b.innerHTML = `<span class="fx-banner-icon" aria-hidden="true">✦</span><span><b>Perfekt dag</b><small>${esc(text)}</small></span>`;
   document.body.appendChild(b); confetti(document.body, {n: 28, y: '64px', spread: .8});
   setTimeout(() => { b.classList.add('leaving'); setTimeout(() => b.remove(), 400); }, 3200);
+}
+
+// A new achievement gets the same banner, with the unlock sound. It waits for a level-up or another banner.
+export function badge(name, text, tries = 0) {
+  if (document.querySelector('.fx-level,.fx-banner')) { if (tries < 40) setTimeout(() => badge(name, text, tries + 1), 700); return; }
+  sfx.play('unlock'); sfx.haptic('success');
+  const b = document.createElement('div'); b.className = 'fx-banner fx-badge'; b.setAttribute('role', 'status');
+  b.innerHTML = `<span class="fx-banner-icon" aria-hidden="true">✧</span><span><b>Ny bedrift</b><small>${esc(name)}</small><small>${esc(text)}</small></span>`;
+  document.body.appendChild(b); confetti(document.body, {n: 20, y: '64px', spread: .7});
+  setTimeout(() => { b.classList.add('leaving'); setTimeout(() => b.remove(), 400); }, 3400);
 }
 
 // ---------- level up ----------
@@ -211,6 +221,7 @@ const STYLES = `
 .fx-banner.leaving{animation:fx-banner-out .35s ease-in forwards}
 .fx-banner-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#f3dfb0,#e0c799);color:#2a2414;font-size:17px;flex:none;animation:fx-spin-in .8s cubic-bezier(.2,1.2,.4,1)}
 .fx-banner b{display:block;font-size:14px}.fx-banner small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.fx-badge small:first-of-type{color:var(--text);font-weight:600}
 @keyframes fx-banner-in{from{opacity:0;transform:translate(-50%,-24px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes fx-banner-out{to{opacity:0;transform:translate(-50%,-16px) scale(.96)}}
 @keyframes fx-spin-in{from{transform:rotate(-180deg) scale(.3)}to{transform:none}}

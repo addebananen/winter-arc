@@ -101,6 +101,12 @@ export const SKILL_PATH_CSS = String.raw`
 /* rest timer */
 .sp-timer{white-space:nowrap;position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:30px;background:#1d2a2c;border:1px solid #3a4c4c;box-shadow:0 12px 30px #0009;animation:sp-up .25s ease-out;max-width:calc(100vw - 32px)}
 .sp-timer-space{height:112px}
+/* The rest timer lives in the sticky workout bar, so it never covers the next set's fields. */
+.workout-clock{flex-wrap:wrap;background:#172526}
+.workout-clock .sp-timer{position:relative;left:auto;bottom:auto;transform:none;flex:1 0 100%;max-width:none;box-shadow:none;justify-content:flex-end;padding:6px 6px 8px 14px;background:#1f3032;animation:sp-drop .25s ease-out}
+.workout-clock .sp-timer .sp-timer-label{margin-right:auto}
+@keyframes sp-drop{from{opacity:0;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.workout-clock .sp-timer{animation:none}}
 .sp-timer.done{border-color:var(--gold);background:#2a2a1f}
 .sp-timer-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-weight:700}
 .sp-timer-time{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;min-width:48px}
