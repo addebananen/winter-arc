@@ -38,7 +38,7 @@ function room(ac, seconds = 1.3) {
 
 // Builds dry and wet outputs on an audio context. Exported so the music games can play the same
 // family of sounds through their own context.
-export function chain(ac, level = .55) {
+export function chain(ac, level = .75) {
   const comp = ac.createDynamicsCompressor();
   comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = .003; comp.release.value = .2;
   const d = ac.createGain(); d.gain.value = level;
@@ -112,14 +112,15 @@ const sparkle = (o, t, n = 4, from = 12, gap = .045, peak = .05) => {
 // Each takes the output, a start time and options. Keep them under ~1.5 s and never harsh.
 export const voices = {
   // A habit checked in. `step` = how many are done today, so the pitch climbs through the day.
-  pop(o, t, {step = 0} = {}) {
-    const m = stepNote(Math.min(step, 9));
-    hiss(o, t, {dur: .014, f: 3800, q: .8, peak: .07});
-    tone(o, t, {f: hz(m), peak: .2, decay: .2, glideFrom: 1.32, glideTime: .035, partials: [[1, 1], [2, .1]], send: .18});
-    bell(o, t + .025, m + 12, .045, .55, .5);
+  // `soft`: a partial log, a smaller pop without the bell.
+  pop(o, t, {step = 0, soft = false} = {}) {
+    const m = stepNote(Math.min(step, 9)), k = soft ? .55 : 1;
+    hiss(o, t, {dur: .014, f: 3800, q: .8, peak: .1 * k});
+    tone(o, t, {f: hz(m), peak: .32 * k, decay: .2, glideFrom: 1.32, glideTime: .035, partials: [[1, 1], [2, .12]], send: .18});
+    if (!soft) bell(o, t + .025, m + 12, .07, .55, .5);
   },
   // A check-in taken back: low, muted, short.
-  untick(o, t) { tone(o, t, {f: 300, peak: .1, decay: .11, type: 'triangle', glideFrom: 1.25, glideTime: .05, lp: 1400, send: 0}); },
+  untick(o, t) { tone(o, t, {f: 330, peak: .2, decay: .11, type: 'triangle', glideFrom: 1.25, glideTime: .05, lp: 1800, send: 0}); },
   // Every habit of the day done: a warm marimba run up the scale.
   perfect(o, t) {
     [0, 2, 3, 5, 7, 8].forEach((s, i) => mallet(o, t + i * .07, stepNote(s), .14 - i * .006));
@@ -135,19 +136,19 @@ export const voices = {
   // A new character form: a deep whoosh and boom before the level fanfare.
   evolve(o, t) {
     hiss(o, t, {dur: .75, type: 'bandpass', f: 220, to: 3800, q: 1.4, peak: .16, attack: .45, send: .5});
-    tone(o, t + .55, {f: 55, peak: .32, decay: .9, glideFrom: 1.6, glideTime: .25, send: .3});
+    tone(o, t + .55, {f: 70, peak: .3, decay: .9, glideFrom: 1.6, glideTime: .25, partials: [[1, .6], [2, 1], [3, .45], [4, .2]], lp: 1100, send: .3});
     voices.level(o, t + .62);
   },
   // One set logged: a plate clack with a low thump.
   set(o, t) {
-    hiss(o, t, {dur: .035, f: 2300, q: 1.3, peak: .22});
-    tone(o, t, {f: 1870, peak: .035, decay: .14, partials: [[1, 1], [1.41, .7]], send: .12});
-    tone(o, t, {f: 62, peak: .32, decay: .12, glideFrom: 2, glideTime: .05, send: 0});
+    hiss(o, t, {dur: .035, f: 2300, q: 1.3, peak: .3});
+    tone(o, t, {f: 1870, peak: .05, decay: .14, partials: [[1, 1], [1.41, .7]], send: .12});
+    tone(o, t, {f: 140, peak: .3, decay: .12, glideFrom: 1.8, glideTime: .05, partials: [[1, 1], [2, .45], [3, .15]], send: 0});
   },
   // A personal record: a quick bright sparkle.
   pr(o, t) { sparkle(o, t, 4, 10, .05, .07); },
   // Rest countdown 3-2-1: a soft wood tick.
-  tick(o, t) { tone(o, t, {f: 1320, peak: .12, decay: .05, partials: [[1, 1], [2.02, .25]], send: .05}); },
+  tick(o, t) { tone(o, t, {f: 1320, peak: .3, decay: .06, partials: [[1, 1], [2.02, .25]], send: .05}); hiss(o, t, {dur: .012, f: 4200, q: .9, peak: .06}); },
   // Rest is over: a two-tone bell.
   go(o, t) { bell(o, t, stepNote(3), .11, 1); bell(o, t + .13, stepNote(5), .13, 1.4); },
   // A workout saved: a short victory chord with a lift into it.
@@ -168,7 +169,7 @@ export const voices = {
     tone(o, t + .075, {f: 1319, peak: .1, decay: .38, partials: [[1, 1], [2, .2]], send: .3});
   },
   // A reaction on a post: a bubbly blip.
-  react(o, t) { tone(o, t, {f: 640, peak: .14, decay: .08, glideFrom: 1.45, glideTime: .06, partials: [[1, 1], [2, .1]], send: .15}); },
+  react(o, t) { tone(o, t, {f: 640, peak: .28, decay: .08, glideFrom: 1.45, glideTime: .06, partials: [[1, 1], [2, .1]], send: .15}); },
   // Music games: right and wrong answers. High and airy or low and unpitched, so they never pull the
   // ear towards another key right after a cadence.
   correct(o, t) {
@@ -177,15 +178,15 @@ export const voices = {
   },
   combo(o, t) { voices.correct(o, t); bell(o, t + .11, 112, .04, .6, .6); },
   miss(o, t) {
-    tone(o, t, {f: 92, peak: .24, decay: .13, glideFrom: 1.5, glideTime: .05, lp: 700, send: 0});
-    hiss(o, t, {dur: .06, type: 'lowpass', f: 600, peak: .07, send: 0});
+    tone(o, t, {f: 180, peak: .24, decay: .13, type: 'triangle', glideFrom: 1.4, glideTime: .05, lp: 1800, send: 0});
+    hiss(o, t, {dur: .06, type: 'lowpass', f: 900, peak: .08, send: 0});
   },
   // One star on the result screen; `n` (0, 1, 2) climbs.
   star(o, t, {n = 0} = {}) { bell(o, t, stepNote(10 + n * 2), .1, .9, .5); sparkle(o, t + .04, 2, 12 + n * 2, .04, .035); },
   // Something failed: two soft low bumps, never a buzzer.
   error(o, t) {
-    tone(o, t, {f: 196, peak: .14, decay: .08, type: 'triangle', lp: 900, send: 0});
-    tone(o, t + .11, {f: 175, peak: .12, decay: .1, type: 'triangle', lp: 900, send: 0});
+    tone(o, t, {f: 330, peak: .16, decay: .08, type: 'triangle', lp: 1600, send: 0});
+    tone(o, t + .11, {f: 294, peak: .14, decay: .1, type: 'triangle', lp: 1600, send: 0});
   },
 };
 

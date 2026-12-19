@@ -6,7 +6,7 @@
 // `navigator.audioSession` (iOS 17+) makes sound play even with the ring/silent switch on, and is
 // switched to play-and-record while the microphone is in use.
 import {freqOf, detectPitch, QUIET} from './music-theory.js';
-import {chain, voices} from './sfx.js';
+import {chain, voices, soundOn, haptic} from './sfx.js';
 
 let ctx = null, master = null, comp = null;
 const AC = () => (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) || null;
@@ -184,10 +184,11 @@ export const drumBar = (bar, beatsPerBar = 4) => [
 // They share their sound family with the rest of the app (src/sfx.js): a short room reverb, bells, sparkle.
 // Right and wrong are high and airy or low and unpitched, so they never blur the key being trained.
 let fx = null, lastStar = -9, stars = 0;
+// Feedback sounds (right, wrong, stars) follow the app's sound setting; the music itself always plays.
 export function sfx(kind) {
-  if (!unlock()) return;
+  if (!soundOn() || !unlock()) return;
   const t = ctx.currentTime + .01; busy = Math.max(busy, t + (kind === 'clear' ? 1.8 : .8));
-  fx ??= chain(ctx, .5);
+  fx ??= chain(ctx, .65);
   if (kind === 'star') { stars = t - lastStar < 1 ? stars + 1 : 0; lastStar = t; }
   const voice = {right: 'correct', wrong: 'miss', combo: 'combo', star: 'star', clear: 'level', tap: 'tick', unlock: 'unlock'}[kind];
   if (voice) voices[voice](fx, t, {n: Math.min(stars, 2)});
@@ -240,3 +241,5 @@ export async function listen(onFrame, {mode = 'voice'} = {}) {
   raf = requestAnimationFrame(tick);
   return () => { alive = false; cancelAnimationFrame(raf); try { src.disconnect(); } catch {} };
 }
+// A short tap in the hand: one number = a light tap, a pattern = a miss. Works on iPhone too (see sfx.js).
+export const buzz = p => haptic(Array.isArray(p) ? 'error' : p >= 12 ? 'medium' : 'light');

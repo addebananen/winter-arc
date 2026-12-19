@@ -14,9 +14,12 @@ const cssEscape = s => globalThis.CSS?.escape ? globalThis.CSS.escape(s) : Strin
 let queued = [];
 
 // ---------- redraw hooks ----------
+// Values are read as they look right now, so a second redraw in the middle of an animation (the cloud
+// save redraws once more) continues from there instead of jumping to the end.
 export function before(view) {
-  const bars = [...document.querySelectorAll('#view .bar>span')].map(s => s.style.width);
-  const counts = new Map([...document.querySelectorAll('[data-count-key]')].map(e => [e.dataset.countKey, Number(e.dataset.count)]));
+  const live = s => { const w = s.getBoundingClientRect().width, p = s.parentElement.getBoundingClientRect().width; return p > 0 ? `${(w / p * 100).toFixed(2)}%` : s.style.width; };
+  const bars = [...document.querySelectorAll('#view .bar>span')].map(s => s.style.transition ? live(s) : s.style.width);
+  const counts = new Map([...document.querySelectorAll('[data-count-key]')].map(e => [e.dataset.countKey, Number(e.dataset.live ?? e.dataset.count)]));
   const videos = new Map([...document.querySelectorAll('#app video')].map(v => [v.getAttribute('src'), v]));
   return {view, bars, counts, videos};
 }
@@ -35,19 +38,28 @@ export function after(snap, view) {
   stickies = stickies.filter(s => now < s.until);
   for (const s of stickies) s.fn(now - s.from);
 }
-// Bars grow from where they were (or from zero when a view opens) to their new width.
+// Bars grow from where they were (or from zero when a view opens) to their new width. Right after a
+// level-up a bar that got shorter first fills to the end, then starts over from zero.
+let wrapUntil = 0;
+export const wrapBars = () => { wrapUntil = performance.now() + 1600; };
 function fillBars(prev, same) {
-  const spans = [...document.querySelectorAll('#view .bar>span')], moves = [];
+  const spans = [...document.querySelectorAll('#view .bar>span')], moves = [], wrap = performance.now() < wrapUntil;
   spans.forEach((s, i) => {
     const to = s.style.width, from = same ? prev[i] : '0%';
     if (from == null || from === to || !to) return;
-    s.style.transition = 'none'; s.style.width = from; moves.push([s, to, same ? 0 : Math.min(i, 8) * 35]);
+    s.style.transition = 'none'; s.style.width = from;
+    moves.push([s, to, same ? 0 : Math.min(i, 8) * 35, same && wrap && parseFloat(to) < parseFloat(from)]);
   });
   if (!moves.length) return;
   void document.body.offsetWidth;
-  for (const [s, to, delay] of moves) {
-    s.style.transition = `width ${same ? .55 : .8}s cubic-bezier(.22,1,.36,1) ${delay}ms`; s.style.width = to;
-    s.addEventListener('transitionend', () => { s.style.transition = ''; }, {once: true});
+  const ease = 'cubic-bezier(.22,1,.36,1)';
+  for (const [s, to, delay, wrapped] of moves) {
+    const settle = () => s.addEventListener('transitionend', () => { s.style.transition = ''; }, {once: true});
+    if (!wrapped) { s.style.transition = `width ${same ? .55 : .8}s ${ease} ${delay}ms`; s.style.width = to; settle(); continue; }
+    const restart = () => { s.style.transition = 'none'; s.style.width = '0%'; void s.offsetWidth; s.style.transition = `width .6s ${ease} 60ms`; s.style.width = to; settle(); };
+    if (parseFloat(s.style.width) >= 99.5) { restart(); continue; }
+    s.style.transition = 'width .35s ease-in'; s.style.width = '100%';
+    s.addEventListener('transitionend', restart, {once: true});
   }
 }
 // Numbers marked with data-count-key / data-count count up from their last value.
@@ -59,7 +71,7 @@ function countUp(prev, same) {
     const start = performance.now(), dur = 650;
     const step = now => {
       const k = Math.min(1, (now - start) / dur), e = 1 - (1 - k) ** 3;
-      el.textContent = fmt(from + (to - from) * e) + suffix;
+      const v = from + (to - from) * e; el.textContent = fmt(v) + suffix; el.dataset.live = k < 1 ? v : to;
       if (k < 1 && el.isConnected) requestAnimationFrame(step);
     };
     el.textContent = fmt(from) + suffix; requestAnimationFrame(step);
@@ -74,8 +86,9 @@ export const sticky = (fn, ms) => { const from = performance.now(); stickies.pus
 
 // ---------- check-in ----------
 // Sound and haptic now; the pop, ring and flying XP after the redraw that shows the check.
-export function checkIn({id, late = false, done, step = 0, gain = 0, stat = ''}) {
-  if (!done) { sfx.play('untick'); sfx.haptic('light'); return; }
+// `more`: a partial log that moved forward (soft pop); not done and not more: taken back.
+export function checkIn({id, late = false, done, more = false, step = 0, gain = 0, stat = ''}) {
+  if (!done) { sfx.play(more ? 'pop' : 'untick', {step: 0, soft: true}); sfx.haptic('light'); return; }
   sfx.play('pop', {step}); sfx.haptic('medium');
   if (reduced()) return;
   let floated = false;
@@ -114,7 +127,7 @@ export function confetti(host = document.body, {n = 34, x = '50%', y = '38%', sp
 }
 
 // ---------- perfect day ----------
-export function perfectDay(text = 'Perfekt dag. Alla dagens vanor är klara.') {
+export function perfectDay(text = 'Alla dagens vanor är klara.') {
   sfx.play('perfect', {}, .18); sfx.haptic('success');
   const b = document.createElement('div'); b.className = 'fx-banner'; b.setAttribute('role', 'status');
   b.innerHTML = `<span class="fx-banner-icon" aria-hidden="true">✦</span><span><b>Perfekt dag</b><small>${esc(text)}</small></span>`;
@@ -162,6 +175,11 @@ export const reward = ({prs = 0, unlocked = 0} = {}) => {
   sfx.play('save'); sfx.haptic('success');
   if (prs) sfx.play('pr', {}, .55);
   if (unlocked) sfx.play('unlock', {}, prs ? 1 : .6);
+  // A record or a new skill level bursts from the trophy on the summary sheet.
+  if (prs || unlocked) requestAnimationFrame(() => {
+    const b = document.querySelector('.sp-sum-burst')?.getBoundingClientRect();
+    if (b) confetti(document.body, {n: 26, x: b.left + b.width / 2 + 'px', y: b.top + b.height / 2 + 'px', spread: .7});
+  });
 };
 
 // ---------- styles ----------
@@ -217,6 +235,7 @@ const STYLES = `
 .sp-sum-prs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 4px}
 .sp-sum-prs span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);font-size:12px;font-weight:600;animation:fx-rise .5s cubic-bezier(.2,1.2,.4,1) both}
 .sp-sum-prs svg{width:14px;height:14px}
+.sp-sum-prs b{font-weight:800;color:#f3e6c8;margin-left:2px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.fx-level,.fx-level *,.fx-banner,.fx-banner *{animation:none!important}.fx-level-rays{display:none}.evolved .fx-art-old{display:none}}
 `;
 let injected = false;

@@ -254,7 +254,7 @@ button.skt-opt:hover{background:#ffffff08}
 .reaction-emoji{font-family:'Apple Color Emoji','Segoe UI Emoji',sans-serif;font-size:21px;line-height:1.2;display:inline-block}.reaction-count:empty{display:none}.reaction-count{min-width:7px;font-variant-numeric:tabular-nums}
 .reaction-caption{color:#a8b3ad;font-size:10px;line-height:1.5;margin-top:9px;min-height:15px;letter-spacing:.1px}
 .reaction-picker{margin-left:auto;position:static}.reaction-picker summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 10px;min-height:44px;border:1px dashed #6c787066;border-radius:15px;font-size:12px;font-weight:600;cursor:pointer;color:#d2d9d3;touch-action:manipulation}
-.reaction-picker summary::-webkit-details-marker{display:none}.reaction-picker summary .i{width:16px;height:16px}.reaction-picker[open] summary{background:#414c45;border-style:solid}
+.reaction-picker summary::-webkit-details-marker{display:none}.reactions:has(>:nth-child(5)){flex-wrap:nowrap}.reactions:has(>:nth-child(5)) .reaction-picker summary>span{display:none}.reaction-picker summary .i{width:16px;height:16px}.reaction-picker[open] summary{background:#414c45;border-style:solid}
 .reaction-menu{position:absolute;z-index:8;bottom:calc(100% + 8px);left:0;right:0;padding:15px;background:#29322f;border:1px solid #66736b;border-radius:22px;box-shadow:0 15px 40px #0006;transform-origin:bottom right;animation:reaction-menu-in 220ms cubic-bezier(.2,.8,.25,1.12) both}
 .reaction-menu .eyebrow{font-size:9px;color:#b8c1b9}.reaction-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
 .post-reaction-zone .reaction-option{flex-direction:column;gap:7px;min-height:70px;padding:10px 2px;border-radius:15px;background:#ffffff05}.reaction-option .reaction-emoji{font-size:26px}.reaction-label{font-size:9px;font-weight:550;line-height:1.2;white-space:normal;text-align:center}
@@ -357,7 +357,7 @@ button.skt-opt:hover{background:#ffffff08}
 .sk-levels-row small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
 .sk-levels-row .i{flex:0 0 auto;width:16px;height:16px;color:var(--muted)}
 /* XP-regler: bara fem aktiviteter ger XP, övriga vanor ger stats */
-.xp.stat-only{color:var(--muted)}.xp.stat-only:before{content:'+ '}
+.xp.stat-only{color:var(--muted)}.habit-log{cursor:pointer;border-radius:10px}.habit-log:active{opacity:.65}.habit-log p:after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-left:1px;opacity:.7;flex-shrink:0}.xp.stat-only:before{content:'+ '}
 .xp-rules .section-head{margin-bottom:10px}
 .xp-rule-list{display:grid;gap:6px}
 .xp-rule{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#ffffff08;font-size:13px}

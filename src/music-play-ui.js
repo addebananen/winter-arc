@@ -22,7 +22,7 @@ export const HOW = {
   walk: ['Först spelas fyra ackord och sedan en ton.', 'Efter en kort paus går tonen stegvis ner till hemtonen. Räkna tonerna på vägen: det är svaret.', 'Tio frågor. Åtta rätt klarar nivån.'],
   fret: ['Du får ett tonnamn. Hitta tonen på halsen.', 'Spela den på din bas eller gitarr så hör mikrofonen vilken ton det är. Du kan också trycka på greppbrädan på skärmen.', 'Tio toner. Åtta rätt klarar nivån.'],
   pattern: ['Först visas hela mönstret: var fingrarna sitter, vad tonerna heter och hur långt det är mellan dem. Titta, lyssna och spela efter i lugn takt.', 'Sedan döljs mönstret. Spela tonerna i ordning från grundtonen och uppåt.', 'Tre mönster på olika ställen på halsen. Varje fel ton eller titt på facit drar ner resultatet.'],
-  neck: ['Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.', 'Sedan utan karta: tonerna kommer i blandad ordning. Spela rätt ton på rätt sträng.', 'En fel ton, eller att trycka på Visa, räknas som en miss. Minst 80 % av tonerna utan miss klarar nivån.'],
+  neck: ['Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.', 'Sedan utan karta: tonerna kommer i blandad ordning. Spela tonen på strängen som visas. Mikrofonen hör vilken ton det är, inte vilken sträng, så håll dig själv till strängen.', 'En fel ton, eller att trycka på Visa, räknas som en miss. Minst 80 % av tonerna utan miss klarar nivån.'],
   earbass: ['Pianot spelar fyra ackord. Du får bara veta tonarten.', 'Lyssna efter den lägsta tonen i varje ackord och nynna den. Spela sedan fyra toner, en per ackord. Mikrofonen lyssnar inte medan pianot spelar.', 'Efter fyra toner rättas försöket: grönt är rätt och rött är fel. Du har tre försök per ackordföljd och kan lyssna hur många gånger du vill.'],
   echo: ['Först spelas tonartens ackord, sedan en kort fras på basen. Du får veta tonarten.', 'Nynna frasen och spela den sedan på basen, ton för ton. Dämpa förra tonen när du spelar nästa, så hör mikrofonen tydligt. Den lyssnar inte medan appen spelar.', 'Efter sista tonen rättas försöket: grönt är rätt och rött är fel. Tre försök per fras, och du kan lyssna hur många gånger du vill, även långsammare.'],
   bassline: ['Du får fyra ackord och en regel för vilka toner som får användas.', 'Tryck på ett slag och välj en ton. Lyssna på din basgång med trummor och ackord.', 'Tryck på Rätta. Röda slag bryter mot regeln. Jämför med exemplet och försök igen.'],
@@ -154,10 +154,10 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           g.root.querySelector('.mg-after').innerHTML = `<div class="mg-reveal ${mistakes ? 'bad' : 'ok'}"><strong>${mistakes ? 'Klart' : 'Felfritt!'}</strong><div class="mg-facts"><span><small>Missar</small><b>${mistakes}</b></span><span class="wide"><small>Toner</small><b>${q.names.join(' ')}</b></span></div></div><button type="button" class="btn mg-next" data-mg="next"><span>Nästa</span>${ic('arrow')}</button>`;
         };
         const hit = () => {
-          marks[key(q.positions[idx])] = {cls: 'right', label: T.degreeLabel(q.labels[idx])}; idx++; said = ''; navigator.vibrate?.(10);
+          marks[key(q.positions[idx])] = {cls: 'right', label: T.degreeLabel(q.labels[idx])}; idx++; said = ''; A.buzz(10);
           draw(); if (idx === n) end();
         };
-        const miss = midi => { mistakes++; said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; navigator.vibrate?.([20, 40, 20]); const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } };
+        const miss = midi => { mistakes++; said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]); const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } };
         ctl.redraw = draw;
         ctl.handlers = {
           expect: () => phase === 'play' && idx < n ? T.pcOf(q.targets[idx]) : null, hit, miss,
@@ -219,7 +219,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           const board = g.root.querySelector('.mg-board'); if (board) board.scrollLeft = keep;
         };
         const end = ok => {
-          done = true; solved = ok; g._ok = ok && !hinted; said = ''; A.sfx(ok ? 'combo' : 'wrong'); navigator.vibrate?.(ok ? 12 : [20, 40, 20]);
+          done = true; solved = ok; g._ok = ok && !hinted; said = ''; A.sfx(ok ? 'combo' : 'wrong'); A.buzz(ok ? 12 : [20, 40, 20]);
           draw(); setTimeout(() => current() === g && !over && hear(q.answer), 800);
         };
         const check = () => {
@@ -230,12 +230,12 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           if (rows.length >= tries) return end(false);
           rows.push({notes: [], res: null});
           said = `<b>${right}</b> <span>av ${n} rätt.</span> <span>Lyssna igen och försök en gång till.</span>`;
-          A.sfx('wrong'); navigator.vibrate?.([20, 40, 20]); draw();
+          A.sfx('wrong'); A.buzz([20, 40, 20]); draw();
           setTimeout(() => current() === g && !over && !done && !rows[rows.length - 1].notes.length && hear(), 900);
         };
         const add = midi => {
           if (done || locked || over) return;
-          const row = rows[rows.length - 1]; row.notes.push(midi); said = ''; navigator.vibrate?.(8);
+          const row = rows[rows.length - 1]; row.notes.push(midi); said = ''; A.buzz(8);
           // A short pause before the attempt is judged, so the last note can still be undone.
           if (row.notes.length === n) { locked = true; timer = setTimeout(() => current() === g && !over && check(), 900); }
           draw();
@@ -319,8 +319,8 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
         const slow = game.seconds && performance.now() - timer > game.seconds * 1000, ok = !missed && !slow;
         g.results.push(ok); if (ok) clean++; g.combo = ok ? g.combo + 1 : 0; g.best = Math.max(g.best, g.combo); g.index++;
         said = ok ? '' : slow && !missed ? '<span>Rätt ton, men för långsamt.</span>' : '';
-        navigator.vibrate?.(ok ? 10 : [20, 40, 20]);
-      } else { said = ''; navigator.vibrate?.(10); }
+        A.buzz(ok ? 10 : [20, 40, 20]);
+      } else { said = ''; A.buzz(10); }
       lastHit = c; i++;
       if (i < list().length) return begin();
       if (phase === 'learn') { phase = 'test'; i = 0; lastHit = null; said = '<span>Bra. Nu utan karta: tonerna kommer i blandad ordning.</span>'; return begin(); }
@@ -329,7 +329,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
     };
     const miss = midi => {
       if (phase === 'test') missed = true;
-      said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; navigator.vibrate?.([20, 40, 20]);
+      said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
       const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     };
     ctl.redraw = draw;

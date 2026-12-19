@@ -35,7 +35,10 @@ export function createSquadActions(d) {
     if (!e || !(e.value >= e.target)) { if (bar?.habitId === habitId) hideBar(); return false; }
     if (Q.isAlways(state(), habitId) && !Q.isShared(state(), day, habitId)) await setShare(habitId, day, true);
     // A short pause first, so the check-in animation is seen before the bar slides up over the list.
-    bar = {habitId, day, xpText}; const shown = bar; setTimeout(() => { if (bar === shown) drawBar(); }, 700); return true;
+    // A level-up moment goes first: the bar waits until it is closed.
+    bar = {habitId, day, xpText}; const shown = bar;
+    const show = () => { if (bar !== shown) return; if (document.querySelector('.fx-level')) setTimeout(show, 400); else drawBar(); };
+    setTimeout(show, 700); return true;
   }
   async function setShare(habitId, day, on) {
     await d.commit(s => Q.setShared(s, day, habitId, on));

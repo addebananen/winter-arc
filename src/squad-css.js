@@ -99,6 +99,7 @@ export const SQUAD_CSS = String.raw`
 .sq-photo-step.done b svg{width:15px;height:15px}
 .sq-photo-change{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer;min-height:32px}
 .sq-photo-change svg{width:14px;height:14px}
+body:has(.sq-share-bar:not(.leaving)) #toast{bottom:calc(220px + env(safe-area-inset-bottom))}
 #sq-share-root{position:fixed;left:0;right:0;bottom:calc(98px + env(safe-area-inset-bottom));z-index:120;display:flex;justify-content:center;padding:0 14px;pointer-events:none}
 @media(min-width:701px){#sq-share-root{bottom:28px}}
 .sq-share-bar{pointer-events:auto;position:relative;display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;width:100%;max-width:440px;padding:14px 8px 10px 16px;border-radius:22px;background:#203431f2;border:1px solid #4f7d72;box-shadow:0 18px 40px #050b0caa;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:sq-up .35s cubic-bezier(.2,.9,.3,1.2) both}

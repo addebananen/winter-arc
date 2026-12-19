@@ -100,7 +100,7 @@ export const SKILL_PATH_CSS = String.raw`
 .sp-goal-chip.complete svg{width:14px;height:14px}
 /* rest timer */
 .sp-timer{white-space:nowrap;position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:30px;background:#1d2a2c;border:1px solid #3a4c4c;box-shadow:0 12px 30px #0009;animation:sp-up .25s ease-out;max-width:calc(100vw - 32px)}
-.sp-timer-space{height:72px}
+.sp-timer-space{height:112px}
 .sp-timer.done{border-color:var(--gold);background:#2a2a1f}
 .sp-timer-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-weight:700}
 .sp-timer-time{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;min-width:48px}

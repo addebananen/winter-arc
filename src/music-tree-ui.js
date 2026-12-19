@@ -267,7 +267,7 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
     }
     const c = g.root.querySelector('.mg-combo');
     if (c) { c.querySelector('b').textContent = '×' + combo; c.classList.toggle('show', combo >= 2); c.classList.remove('bump'); void c.offsetWidth; if (combo >= 2) c.classList.add('bump'); }
-    navigator.vibrate?.(ok ? 12 : [20, 40, 20]);
+    A.buzz(ok ? 12 : [20, 40, 20]);
   }
 
   // ---------- fretboard ----------
@@ -334,7 +334,15 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
     const g = openOverlay(); g.color = b.color; g.results = []; g.combo = 0; g.index = 0;
     const bpm = rule === 'walk' ? 96 : 88;
     // Early rules only offer chord tones, so the choice teaches the rule instead of hiding it.
-    const choicesFor = i => T.beatChoices(line, Math.floor(i / 4), i % 4).filter(x => x.role === 'chord' || rule === 'walk' || (rule === 'approach' && i % 4 === 3));
+    // An approach note that is already a chord or scale tone is shown once, on that chip, with its arrow.
+    const choicesFor = i => {
+      const out = [];
+      for (const x of T.beatChoices(line, Math.floor(i / 4), i % 4).filter(x => x.role === 'chord' || rule === 'walk' || (rule === 'approach' && i % 4 === 3))) {
+        const twin = x.role === 'approach' && out.find(y => T.pcOf(y.midi) === T.pcOf(x.midi));
+        if (twin) twin.lead = x.sub; else out.push(x);
+      }
+      return out;
+    };
     const lineEvents = (useModel) => {
       const p = useModel ? model() : picks, ev = [];
       line.chords.forEach((c, bar) => {
@@ -376,7 +384,7 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
           const i = bar * 4 + beat, p = picks[i], choice = p && choicesFor(i).find(x => x.id === p), flag = graded ? (graded.flags[i] ? 'ok' : 'bad') : '';
           return `<button type="button" class="mg-slot ${i === sel && !graded ? 'sel' : ''} ${p ? 'set' : ''} ${flag}" data-mg="slot:${i}" data-i="${i}" aria-label="Takt ${bar + 1} slag ${beat + 1}">${choice ? `<b>${choice.label}</b><small>${choice.id === 'R' ? '1' : choice.id.startsWith('a') ? '→' : choice.id}</small>` : `<small>${beat + 1}</small>`}</button>`;
         }).join('')}</div></div>`).join('')}</div>
-        ${graded ? '' : `<div class="mg-choices"><span class="eyebrow"><span>Takt</span> ${Math.floor(sel / 4) + 1} · <span>slag</span> ${sel % 4 + 1}</span><div class="mg-chip-row">${ch.map(x => `<button type="button" class="mg-choice ${x.role}" data-mg="pick:${x.id}"><b>${x.label}</b><small>${esc(x.sub)}</small></button>`).join('')}</div></div>`}
+        ${graded ? '' : `<div class="mg-choices"><span class="eyebrow"><span>Takt</span> ${Math.floor(sel / 4) + 1} · <span>slag</span> ${sel % 4 + 1}</span><div class="mg-chip-row">${ch.map(x => `<button type="button" class="mg-choice ${x.role}" data-mg="pick:${x.id}"><b>${x.label}</b><small>${esc(x.sub)}</small>${x.lead ? `<small>${esc(x.lead)}</small>` : ''}</button>`).join('')}</div></div>`}
         <div class="mg-row">
           <button type="button" class="btn ghost mg-listen-btn" data-mg="listen">${ic('play')}<span>Lyssna</span></button>
           ${graded ? `<button type="button" class="btn ghost" data-mg="model">${ic('note')}<span>Hör ett exempel</span></button>` : `<button type="button" class="btn" data-mg="grade" ${filled ? '' : 'disabled'}>${ic('check')}<span>Rätta</span></button>`}

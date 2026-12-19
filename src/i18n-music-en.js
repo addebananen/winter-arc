@@ -555,7 +555,7 @@ export default {
  "Sedan döljs mönstret. Spela tonerna i ordning från grundtonen och uppåt.": "Then the pattern is hidden. Play the notes in order from the root and up.",
  "Tre mönster på olika ställen på halsen. Varje fel ton eller titt på facit drar ner resultatet.": "Three patterns in different places on the neck. Every wrong note or peek at the answer lowers the result.",
  "Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.": "First with the map: the notes are shown on the neck. Play them in order and say the name out loud.",
- "Sedan utan karta: tonerna kommer i blandad ordning. Spela rätt ton på rätt sträng.": "Then without the map: the notes come in mixed order. Play the right note on the right string.",
+ "Sedan utan karta: tonerna kommer i blandad ordning. Spela tonen på strängen som visas. Mikrofonen hör vilken ton det är, inte vilken sträng, så håll dig själv till strängen.": "Then without the map: the notes come in mixed order. Play the note on the string shown. The mic hears which note it is, not which string, so keep yourself to that string.",
  "En fel ton, eller att trycka på Visa, räknas som en miss. Minst 80 % av tonerna utan miss klarar nivån.": "A wrong note, or tapping Show, counts as a miss. At least 80 % of the notes without a miss clears the level.",
  "Du får fyra ackord och en regel för vilka toner som får användas.": "You get four chords and a rule for which notes may be used.",
  "Tryck på ett slag och välj en ton. Lyssna på din basgång med trummor och ackord.": "Tap a beat and choose a note. Listen to your bass line with drums and chords.",

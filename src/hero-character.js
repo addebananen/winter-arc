@@ -4,6 +4,8 @@
 export const HERO_ID='adrian';
 // One form every five levels: level 1, 6, 11, 16 and 21.
 export const heroForm=level=>Math.min(5,Math.floor((Math.max(1,level)-1)/5)+1);
+// Names of the five forms, shown on the card, in the level-up moment and as profile titles.
+export const heroForms=[[1,'Början'],[6,'Blå kraft'],[11,'Oändlighet'],[16,'Blått möter rött'],[21,'Gränslös']];
 // Energy sources per form, in image coordinates (195 x 260): [x, y, radius, colour].
 const orbs={1:[],2:[[50,80,26,'#58b6ff']],3:[[156,127,42,'#bfe4ff']],4:[[43,125,38,'#4aa8ff'],[164,137,36,'#ff4d6a']],5:[[149,161,42,'#a56bff']]};
 const sparkColor={2:'#8fd0ff',3:'#d6efff',4:'#ffb0c0',5:'#cdb0ff'};
