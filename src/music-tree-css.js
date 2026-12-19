@@ -177,7 +177,7 @@ body.mg-open{overflow:hidden}
 .mg-row .btn.ghost{background:#1c2729;color:var(--text);padding:12px 17px}
 .mg-row .chip svg{width:14px;height:14px}
 /* fretboard */
-.mg-board{--fw:max(22px,calc((min(100vw,560px) - 74px) / var(--cols)));overflow-x:auto;padding:8px 2px 4px;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#1a1512,#15110e);border-radius:16px;border:1px solid #3a2f26}
+.mg-board{--fw:max(34px,calc((min(100vw,560px) - 74px) / var(--cols)));overflow-x:auto;padding:8px 2px 4px;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#1a1512,#15110e);border-radius:16px;border:1px solid #3a2f26}
 .mg-frets,.mg-string{display:grid;grid-template-columns:22px repeat(var(--cols),minmax(var(--fw),1fr));align-items:center;min-width:calc(22px + var(--cols) * var(--fw))}
 .mg-frets{padding-left:22px;grid-template-columns:repeat(var(--cols),minmax(var(--fw),1fr));font-size:9px;color:#8a7a69;text-align:center;margin-bottom:2px}
 .mg-frets span.dot:after,.mg-frets span.dbl:after{content:"•";color:#b39b7f;margin-left:3px}

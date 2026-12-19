@@ -77,4 +77,7 @@ export default {
  "Uppskattad maxstyrka": "Estimated max strength",
  "Bästa set": "Best set",
  "senaste {#} passen": "last {#} workouts",
+ "Logga dem och spara": "Log them and save",
+ "Vanor {#} d": "Habits {#}d",
+ "Träning {#} d": "Training {#}d",
 };

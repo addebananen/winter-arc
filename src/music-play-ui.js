@@ -42,7 +42,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
   function instrument(g) {
     if (g.ctl) return g.ctl;
     const tr = T.createNoteTracker();
-    let stop = null, starting = false, lastPc = null, pend = null, heard = null, quietSince = null, lastT = null, muddy = 0;
+    let stop = null, starting = false, lastPc = null, lastMidi = null, pend = null, heard = null, quietSince = null, lastT = null, muddy = 0;
     const ctl = g.ctl = {
       mode: pref.get(), handlers: null, redraw: null,
       // After a note is accepted, the same note still ringing must not count against the next one.
@@ -90,8 +90,9 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       const want = h.expect?.();
       if (want == null) { pend = null; return; }
       if (ev) {
-        if (ev.pc === want) { ctl.accepted(want); h.hit(ev); return; }
-        if (ev.pc !== lastPc) pend = {midi: ev.midi, t: f.t};
+        // A game can also ask for the right octave (the neck: the note at that fret, or an octave up on a guitar).
+        if (ev.pc === want && (!h.octave || h.octave(ev.midi))) { ctl.accepted(want); lastMidi = ev.midi; h.hit(ev); return; }
+        if (ev.pc !== lastPc || (ev.pc === want && ev.midi !== lastMidi)) pend = {midi: ev.midi, t: f.t};
       }
       // A wrong note has to hold a little longer than a right one before it counts: a brushed string is not an answer.
       if (pend) { if (c !== pend.midi) pend = null; else if (f.t - pend.t > .15) { const m = pend.midi; pend = null; h.miss?.(m); } }
@@ -338,11 +339,12 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
     };
     const miss = midi => {
       if (phase === 'test') missed = true;
-      said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
+      said = T.pcOf(midi) === cur()?.pc ? '<span>Rätt ton men fel oktav. Leta på strängen som visas.</span>' : `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
       const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     };
     ctl.redraw = draw;
-    ctl.handlers = {expect: () => cur()?.pc ?? null, hit, miss};
+    const octave = m => { const c = cur(), t = c && T.fretMidi(c.s, c.f); return t == null || m === t || m === t + 12; };
+    ctl.handlers = {expect: () => cur()?.pc ?? null, octave, hit, miss};
     begin(); ctl.start();
     g.on = (cmd, el) => {
       if (cmd === 'close') return closeGame();

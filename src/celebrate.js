@@ -41,10 +41,13 @@ export function after(snap, view) {
 }
 // Bars grow from where they were (or from zero when a view opens) to their new width. Right after a
 // level-up a bar that got shorter first fills to the end, then starts over from zero.
+// While the level-up moment is open the bar waits full, and starts over once it closes, where it is seen.
 let wrapUntil = 0;
 export const wrapBars = () => { wrapUntil = performance.now() + 1600; };
+const overlayOpen = () => !!document.querySelector('.fx-level');
+const whenClear = fn => { const t0 = performance.now(); (function wait() { if (overlayOpen() && performance.now() - t0 < 60000) setTimeout(wait, 150); else fn(); })(); };
 function fillBars(prev, same) {
-  const spans = [...document.querySelectorAll('#view .bar>span')], moves = [], wrap = performance.now() < wrapUntil;
+  const spans = [...document.querySelectorAll('#view .bar>span')], moves = [], wrap = performance.now() < wrapUntil || overlayOpen();
   spans.forEach((s, i) => {
     const to = s.style.width, from = same ? prev[i] : '0%';
     if (from == null || from === to || !to) return;
@@ -58,9 +61,9 @@ function fillBars(prev, same) {
     const settle = () => s.addEventListener('transitionend', () => { s.style.transition = ''; }, {once: true});
     if (!wrapped) { s.style.transition = `width ${same ? .55 : .8}s ${ease} ${delay}ms`; s.style.width = to; settle(); continue; }
     const restart = () => { s.style.transition = 'none'; s.style.width = '0%'; void s.offsetWidth; s.style.transition = `width .6s ${ease} 60ms`; s.style.width = to; settle(); };
-    if (parseFloat(s.style.width) >= 99.5) { restart(); continue; }
+    if (parseFloat(s.style.width) >= 99.5) { whenClear(restart); continue; }
     s.style.transition = 'width .35s ease-in'; s.style.width = '100%';
-    s.addEventListener('transitionend', restart, {once: true});
+    s.addEventListener('transitionend', () => whenClear(restart), {once: true});
   }
 }
 // Numbers marked with data-count-key / data-count count up from their last value.
@@ -175,7 +178,8 @@ export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = nu
   document.body.appendChild(el);
   const num = el.querySelector('.fx-level-num'), go = el.querySelector('.fx-level-go');
   const delay = evolved ? 1100 : 380;
-  setTimeout(() => { num.textContent = to; num.classList.add('bump'); confetti(el, {n: evolved ? 46 : 34, y: '36%'}); }, reduced() ? 0 : delay);
+  // Confetti bursts from the new level number, not over the character's face.
+  setTimeout(() => { num.textContent = to; num.classList.add('bump'); const r = num.getBoundingClientRect(); confetti(el, {n: evolved ? 46 : 34, x: r.width ? r.left + r.width / 2 + 'px' : '50%', y: r.height ? r.top + r.height / 2 + 'px' : '60%'}); }, reduced() ? 0 : delay);
   let closable = false; setTimeout(() => { closable = true; }, 500);
   const close = () => {
     if (!closable || !el.isConnected) return;

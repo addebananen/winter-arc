@@ -46,7 +46,9 @@ const patterns = {
     [/^Träna senast (idag|imorgon|på [a-zåäö]+) för att hålla flamman vid liv\.$/, (m, when) => `Train by ${whenEn(when)} to keep the flame alive.`],
     [/^Förkunskap krävs: (.+)$/, (m, rest) => 'Prerequisite: ' + rest.split(/, (?![^(]*\))/).map(part => part.replace(/^(.+) nivå (\d+) \((.+)\)(\.?)$/, (x, tree, n, level, dot) => `${translate(tree)} level ${n} (${translate(level)})${dot}`)).join(', ')],
   ],
-  sv: [],
+  sv: [
+    [/^nästa rank (.+)$/, (m, rank) => `nästa rank ${translate(rank, 'sv')}`],
+  ],
 };
 
 const whenEn = w => w === 'idag' ? 'today' : w === 'imorgon' ? 'tomorrow' : (weekdays[w.slice(3)] || w.slice(3));

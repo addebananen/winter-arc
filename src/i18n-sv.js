@@ -100,4 +100,10 @@ export default {
  "Hantelpress": "Dumbbell bänkpress",
  "Hantelrodd": "Dumbbell rodd",
  "Sidolyft": "Dumbbell sidolyft",
+ // XP ranks are written in English in src/fitness.js.
+ "Iron": "Järn",
+ "Bronze": "Brons",
+ "Gold": "Guld",
+ "Platinum": "Platina",
+ "Diamond": "Diamant",
 };

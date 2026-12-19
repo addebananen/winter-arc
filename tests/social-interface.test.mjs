@@ -10,7 +10,7 @@ const bundled=await build({entryPoints:['src/app.js'],bundle:true,write:false,fo
  export const initialize=async()=>user,load=async()=>structuredClone(window.backend.state);
  export const mySquad=async()=>({id:'squad',name:'Test squad'});
  export const social=async()=>{if(window.backend.failFeed)throw Error('PGRST201 ambiguous relationship');return {workoutReady:true,activityReady:true,posts:structuredClone(window.backend.posts),members:structuredClone(window.backend.members||[]),missions:[]};};
- export const save=async s=>{if(window.backend.failSave)throw Error('Save unavailable');window.backend.state=structuredClone(s);return structuredClone(s);};
+ export const save=async s=>{if(window.backend.saveDelay)await new Promise(r=>setTimeout(r,window.backend.saveDelay));if(window.backend.failSave)throw Error('Save unavailable');window.backend.state=structuredClone(s);return structuredClone(s);};
  export const publish=async(squad,body,image_path,id)=>{window.backend.publishCalls++;if(!window.backend.posts.some(p=>p.id===id))window.backend.posts.unshift({id,body,image_path,user_id:user.id,created_at:new Date().toISOString(),reactions:[]});if(window.backend.loseReply)throw Error('Reply lost');return {id};};
  export const react=async(id,kind,active)=>{window.backend.reactionCalls++;await new Promise(r=>setTimeout(r,40));if(window.backend.failReact)throw Error('Reaction unavailable');const p=window.backend.posts.find(p=>p.id===id);p.reactions=p.reactions.filter(r=>r.kind!==kind);if(!active)p.reactions.push({user_id:'owner',kind});};
  export const removePost=async id=>{window.backend.posts=window.backend.posts.filter(p=>p.id!==id);};
@@ -66,6 +66,13 @@ test('failed habit saves preserve existing account data and keep the form retrya
  await x.click('nav:habits');await x.click('new-habit');x.q('[name=name]').value='Practice';x.q('[name=unit]').value='min';x.w.backend.failSave=true;await x.submit('habit-form');assert.match(x.q('.form-error').textContent,/Save unavailable/);assert.equal(x.w.backend.state.habits.length,0);x.w.backend.failSave=false;await x.submit('habit-form');assert.equal(x.w.backend.state.habits.length,1);assert.equal(x.q('.modal'),null);
  }finally{x.dom.window.close();}});
 
+test('a cloud check-in shows at once, batches quick taps and rolls back when the save fails',async()=>{const x=await setup();try{
+ await x.click('nav:habits');await x.click('new-habit');x.q('[name=name]').value='Practice';x.q('[name=unit]').value='min';await x.submit('habit-form');const id=x.w.backend.state.habits[0].id,btn=()=>x.q(`[data-action="habit:${id}"]`),saved=()=>Object.values(x.w.backend.state.history||{}).some(d=>d.entries?.[id]?.value>0);
+ await x.click('nav:today');x.w.backend.saveDelay=250;btn().click();await sleep(30);assert.equal(btn().getAttribute('aria-pressed'),'true','Checked before the save returns');assert.equal(saved(),false);
+ btn().click();await sleep(30);btn().click();await sleep(30);assert.equal(btn().getAttribute('aria-pressed'),'true');await sleep(700);assert.equal(saved(),true,'Last tap wins on the server');assert.equal(btn().getAttribute('aria-pressed'),'true');
+ x.w.backend.failSave=true;btn().click();await sleep(30);assert.equal(btn().getAttribute('aria-pressed'),'false','Undo shows at once');await sleep(400);assert.equal(btn().getAttribute('aria-pressed'),'true','A failed save rolls back');assert.match(x.q('#toast').textContent+x.q('#app').textContent,/Save unavailable|Kunde inte spara/);assert.equal(saved(),true);
+ x.w.backend.failSave=false;x.w.backend.saveDelay=0;btn().click();await sleep(120);assert.equal(saved(),false);assert.equal(btn().getAttribute('aria-pressed'),'false');
+ }finally{x.dom.window.close();}});
 test('private mirror photo upload survives a failed save and retry without becoming a post',async()=>{const x=await setup();try{
  await x.click('nav:profile');await x.click('tab:body');await x.click('new-body');await x.photo();x.w.backend.failSave=true;await x.submit('body-form');assert.equal(x.w.backend.uploads,1);assert.equal(x.w.backend.removals.length,0);assert.equal(x.w.backend.posts.length,0);
  x.w.backend.failSave=false;await x.submit('body-form');assert.equal(x.w.backend.uploads,1);assert.equal(x.w.backend.state.body.length,1);assert.match(x.w.backend.state.body[0].photo,/owner\/body\//);assert.equal(x.w.backend.posts.length,0);
@@ -103,8 +110,8 @@ test('tapping a squad member opens their profile with photo, rank, XP and charac
  await x.click('nav:today');await x.click('nav:squad');await sleep(80);await x.click('tab:leaderboard');await x.click('profile-of:u2');await sleep(60);
  const p=x.q('.member-profile');assert.ok(p);
  assert.equal(p.querySelector('.member-photo img').dataset.photo,'u2/avatar/me.jpg');
- assert.equal(x.q('#modal-title').textContent,'Cleo');assert.match(p.querySelector('.member-banner').textContent,/Iron · LVL/);assert.match(p.querySelector('.member-banner').textContent,/Din vän/);
- assert.match(p.querySelector('.member-rank').textContent,/Iron/);assert.match(p.querySelector('.member-rank').textContent,/900 \/ 2[\s\u00a0]?400 XP/);
+ assert.equal(x.q('#modal-title').textContent,'Cleo');assert.match(p.querySelector('.member-banner').textContent,/Järn · LVL/);assert.match(p.querySelector('.member-banner').textContent,/Din vän/);
+ assert.match(p.querySelector('.member-rank').textContent,/Järn/);assert.match(p.querySelector('.member-rank').textContent,/900 \/ 2[\s\u00a0]?400 XP/);
  assert.match(p.querySelector('.member-char-card').textContent,/Frostmunk/);assert.ok(p.querySelector('.member-character .character'));
  }finally{x.dom.window.close();}});
 

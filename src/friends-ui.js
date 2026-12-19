@@ -28,7 +28,7 @@ export function createFriendsUI({I, esc, button, avatar, character, landscape = 
     return `<section class="card friend-card">
       <button class="friend-open" data-action="profile-of:${esc(f.user_id)}" aria-label="Visa profil för ${esc(f.display_name)}"><div class="friend-char" aria-hidden="true">${character(level, false, f.char_kind || 'ranger')}</div>
       <div class="friend-main"><strong>${esc(f.display_name)}</strong><small>${esc(F.rankInfo(Number(f.xp) || 0).name)} · LVL ${level}</small>
-        <div class="friend-stats"><span class="flame-badge ${f.trained_today ? 'lit' : ''} ${f.training_streak ? '' : 'out'}" title="Träningsstreak">${I('flame')}${f.training_streak || 0}</span><span class="pill">${f.streak || 0} dagars vanestreak</span>${f.trained_today ? '<span class="friend-today">Har tränat idag</span>' : ''}</div></div></button>
+        <div class="friend-stats"><span class="flame-badge ${f.trained_today ? 'lit' : ''} ${f.training_streak ? '' : 'out'}" title="Träningsstreak">${I('flame')}<span>Träning ${f.training_streak || 0} d</span></span><span class="pill">${f.streak || 0} dagars vanestreak</span>${f.trained_today ? '<span class="friend-today">Har tränat idag</span>' : ''}</div></div></button>
       ${button(I('close'), 'friend:ask-remove:' + f.friendship_id, 'icon-btn friend-remove', `aria-label="Ta bort ${esc(f.display_name)} som vän"`)}
     </section>`;
   }
