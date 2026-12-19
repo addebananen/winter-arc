@@ -7,6 +7,7 @@ export const client = configured ? createClient(config.supabaseUrl,config.supaba
 export let user = null;
 export let trainingReady=false,skillWorkoutsReady=false,coreCatalogReady=false,skillStartReady=false,mobilityReady=false,trainingVersion=0,lateCheckinReady=false,schemaInstalled=null;
 let revision=0;
+export const currentRevision=()=>revision;
 const check = ({data,error})=>{if(error)throw error;return data;};
 export async function initialize(){if(!client)return null;const session=check(await client.auth.getSession());user=session.session?.user||null;if(user){try{const result=await client.rpc('training_expansion_ready');trainingReady=result.data>=9;skillWorkoutsReady=result.data>=10;coreCatalogReady=result.data>=14;skillStartReady=result.data>=15;mobilityReady=result.data>=20;trainingVersion=Number(result.data)||0;}catch{trainingReady=false;}try{lateCheckinReady=(await client.rpc('late_checkin_ready')).data===true;}catch{lateCheckinReady=false;}try{const r=await client.rpc('schema_status');schemaInstalled=r.error?null:r.data?.installed||null;}catch{schemaInstalled=null;}}return user;}
 export async function login(){if(!googleReady)throw Error('Google-inloggningen väntar på att OAuth-klienten aktiveras i Supabase.');check(await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}));}

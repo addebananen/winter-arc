@@ -9,7 +9,6 @@ const demoFriends = () => [
 
 // Demo profiles get a character each so the profile view is complete without an account.
 const demoKinds = {maya: 'striker', noah: 'scholar', elliot: 'monk'};
-const tiers = ['Vandrare', 'Frostvandrare', 'Norrskensväktare', 'Vinterlegend'];
 
 export function createFriendsUI({I, esc, button, avatar, character, landscape = () => '', D, F, getMode, cloud, modal, closeModal, toast, render}) {
   let list = null, code = '', loading = false, error = '', demo = null, shown = null;
@@ -134,7 +133,7 @@ export function createFriendsUI({I, esc, button, avatar, character, landscape = 
     const stat = (icon, value, label) => `<div class="mini-stat">${I(icon)}<strong>${value}</strong><span>${label}</span></div>`;
     modal(esc(name), `<div class="member-profile">
       <section class="member-banner">${landscape()}<div class="member-id">${avatar(name, 'large member-photo', p.photo || null)}
-        <div><span class="eyebrow">${esc(p.title || tiers[Math.min(3, Math.floor((l.level - 1) / 5))])}</span><h3>${esc(rank.name)} · LVL ${l.level}</h3>${relation ? `<small>${relation}</small>` : ''}${friendAction}</div></div></section>
+        <div><span class="eyebrow">${esc(p.title || F.formName(p.char_kind, l.level))}</span><h3>${esc(rank.name)} · LVL ${l.level}</h3>${relation ? `<small>${relation}</small>` : ''}${friendAction}</div></div></section>
       <section class="member-rank" style="--rank:${rank.color}">
         <div class="member-rank-head"><span class="rank-emblem">${I(rank.icon)}</span><div><span class="eyebrow">RANK</span><strong>${esc(rank.name)}</strong></div>
           <span class="member-total"><strong>${num(xp)}</strong><small>XP totalt</small></span></div>

@@ -16,7 +16,7 @@ export const themes = {
     map: c => cool(c) ? {...c, h: 248, s: Math.min(1, Math.max(c.s, 0.16) * 1.25)} : c},
   beyond: {name: 'Beyond Self', hint: 'Svart, snövitt och rött som appikonen', swatch: ['#0a0a0a', '#1a1a1a', '#ff4545'], bg: '#0a0a0a',
     map: c => cool(c) ? {...c, s: 0, l: c.l < 0.35 ? c.l * 0.72 : c.l} : c,
-    accent: '#ff4545'},
+    accent: '#ff4545', done: '#f4f1ec'},
 };
 
 const read = () => { try { return localStorage.getItem(STORE); } catch { return null; } };
@@ -88,6 +88,8 @@ export function themeCss(id = theme, doc = document) {
   }
   // Dark text on the red accent keeps buttons readable (white on red is too low contrast).
   if (t.accent) css += `:root{--mint:${t.accent}}.quick-link{color:var(--text)}.quick-link .i{color:var(--mint)}`;
+  // A red accent must not mark things as done: red reads as an error. Done gets its own colour.
+  if (t.done) css += `.habit-row.done .check-btn{background:${t.done};border-color:${t.done};color:#151515}.fx-level-form{color:${t.done}}`;
   return css;
 }
 

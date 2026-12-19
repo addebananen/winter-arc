@@ -3,23 +3,27 @@ import {arcaneForms} from './arcane-character.js';
 import {heroForms} from './hero-character.js';
 import {musicHabits,musicChallenges} from './music.js';
 export const SEASON_START='2026-11-09';
+// The classic characters' forms, also their profile titles. Adrian, Frost and Arcane have their own art and forms.
+const classicForms={ranger:[[1,'Vandrare'],[6,'Frostvandrare'],[11,'Norrskensväktare'],[16,'Vinterlegend']],striker:[[1,'Lärling'],[6,'Frostkämpe'],[11,'Isbrytare'],[16,'Frostens mästare']],monk:[[1,'Novis'],[6,'Glödbärare'],[11,'Eldväktare'],[16,'Ljusets mästare']],scholar:[[1,'Elev'],[6,'Stjärntydare'],[11,'Månens vise'],[16,'Kosmisk mästare']]};
 export const characters=[
- {id:'ranger',name:'Aurora Ranger',role:'Utforskaren',motto:'Ett nytt steg, varje dag.',description:'Nyfiken, jordnära och som starkast när livet är i balans.',color:'#b9ded0',symbol:'compass'},
- {id:'striker',name:'Frost Striker',role:'Byggaren',motto:'Styrka byggs. Den bevisas inte.',description:'Lugn kraft. Små, kontrollerade repetitioner och ett långsiktigt fokus.',color:'#b8c9ec',symbol:'dumbbell'},
- {id:'monk',name:'Ember Monk',role:'Den förankrade',motto:'Hitta lugnet. Behåll riktningen.',description:'Närvaro, tro och disciplin. En stilla stund kan vara dagens starkaste handling.',color:'#e4c494',symbol:'sun'},
- {id:'scholar',name:'Lunar Scholar',role:'Tänkaren',motto:'Var nyfiken en stund till.',description:'Läsning, vetenskap och stora frågor. Samla insikter, inte bara poäng.',color:'#cbbce8',symbol:'book'},
+ {id:'ranger',name:'Aurora Ranger',role:'Utforskaren',motto:'Ett nytt steg, varje dag.',description:'Nyfiken, jordnära och som starkast när livet är i balans.',color:'#b9ded0',symbol:'compass',forms:classicForms.ranger},
+ {id:'striker',name:'Frost Striker',role:'Byggaren',motto:'Styrka byggs. Den bevisas inte.',description:'Lugn kraft. Små, kontrollerade repetitioner och ett långsiktigt fokus.',color:'#b8c9ec',symbol:'dumbbell',forms:classicForms.striker},
+ {id:'monk',name:'Ember Monk',role:'Den förankrade',motto:'Hitta lugnet. Behåll riktningen.',description:'Närvaro, tro och disciplin. En stilla stund kan vara dagens starkaste handling.',color:'#e4c494',symbol:'sun',forms:classicForms.monk},
+ {id:'scholar',name:'Lunar Scholar',role:'Tänkaren',motto:'Var nyfiken en stund till.',description:'Läsning, vetenskap och stora frågor. Samla insikter, inte bara poäng.',color:'#cbbce8',symbol:'book',forms:classicForms.scholar},
  {id:'adrian',name:'Adrian',role:'Den gränslösa',motto:'Bortom dig själv finns ingen gräns.',description:'Börjar som sig själv. Varje form bär mer kraft än den förra.',color:'#8fc4ff',symbol:'star',forms:heroForms},
  {id:'frost',name:'Frostmagikern',role:'Den växande',motto:'Varje dag lite starkare.',description:'Börjar som en liten knatte med en trollstav och växer till en magiker med makt över is och storm. En ny form låses upp vid level 6, 11, 16 och 21.',color:'#9fd8ff',symbol:'snow',forms:frostForms},
  {id:'arcane',name:'Musikmagikern',role:'Den rytmiska',motto:'Varje ton tar dig längre.',description:'Börjar som nybörjare med en lysande ton i handen och växer till en legend som styr musiken med lila magi. En ny form låses upp vid level 6, 11, 16 och 21.',color:'#b58cff',symbol:'music',forms:arcaneForms}
 ];
+// The form name for a character at a level (a squad member without a chosen title shows it).
+export function formName(kind,level){const forms=(characters.find(c=>c.id===kind)||characters[0]).forms;return (forms.filter(([n])=>level>=n).at(-1)||forms[0])[1];}
 export const ranks=[
  {name:'Rookie',xp:0,color:'#a3b6ae',icon:'flag'},
- {name:'Iron',xp:800,color:'#a8b7c2',icon:'shield'},
- {name:'Bronze',xp:2400,color:'#d4a47e',icon:'shield'},
- {name:'Silver',xp:6000,color:'#d4dfeb',icon:'gem'},
- {name:'Gold',xp:12000,color:'#e5c786',icon:'gem'},
- {name:'Platinum',xp:22000,color:'#9fd9cf',icon:'trophy'},
- {name:'Diamond',xp:36000,color:'#b7c7f1',icon:'trophy'}
+ {name:'Scout',xp:800,color:'#a8b7c2',icon:'shield'},
+ {name:'Pathfinder',xp:2400,color:'#d4a47e',icon:'shield'},
+ {name:'Trailblazer',xp:6000,color:'#d4dfeb',icon:'gem'},
+ {name:'Vanguard',xp:12000,color:'#e5c786',icon:'gem'},
+ {name:'Legend',xp:22000,color:'#9fd9cf',icon:'trophy'},
+ {name:'Beyond',xp:36000,color:'#b7c7f1',icon:'trophy'}
 ];
 export function rankInfo(xp){let index=0;for(let i=0;i<ranks.length;i++)if(xp>=ranks[i].xp)index=i;const rank=ranks[index],next=ranks[index+1];return {...rank,index,next,progress:next?Math.max(0,Math.min(1,(xp-rank.xp)/(next.xp-rank.xp))):1};}
 export const extraHabits=[

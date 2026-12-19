@@ -164,7 +164,12 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
   }
 
   function bodyHTML(inner) { return `<div class="mg-body">${inner}</div>`; }
-  function setScreen(g, head, inner) { g.root.innerHTML = `<div class="mg-card" style="--c:${g.color}">${frame({...head, count: head.count, index: g.index, combo: g.combo})}${bodyHTML(inner)}</div>`; }
+  function setScreen(g, head, inner) {
+    g.root.innerHTML = `<div class="mg-card" style="--c:${g.color}">${frame({...head, count: head.count, index: g.index, combo: g.combo})}${bodyHTML(inner)}</div>`;
+    // A neck wider than the phone fades at the side that has more frets, so a note past the edge is not a surprise.
+    const board = g.root.querySelector('.mg-board');
+    if (board) { const fade = () => { const max = board.scrollWidth - board.clientWidth; board.classList.toggle('fade-l', board.scrollLeft > 4); board.classList.toggle('fade-r', max > 4 && board.scrollLeft < max - 4); }; board.addEventListener('scroll', fade, {passive: true}); fade(); }
+  }
 
   // ---------- quiz questions (ear + fretboard find) ----------
   function makeQuestion(game, R) {

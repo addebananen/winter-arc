@@ -127,13 +127,14 @@ export function floatText(el, text, kind = 'xp') {
 
 // ---------- confetti ----------
 const COLORS = ['#c6e7df', '#e0c799', '#a7bcfa', '#f3acc4', '#88d3cf', '#ffca84'];
-export function confetti(host = document.body, {n = 34, x = '50%', y = '38%', spread = 1} = {}) {
+// `ring`: the pieces start on a circle of that radius, so whatever sits at the centre stays readable.
+export function confetti(host = document.body, {n = 34, x = '50%', y = '38%', spread = 1, ring = 0} = {}) {
   if (reduced()) return;
   const box = document.createElement('div'); box.className = 'fx-confetti'; box.setAttribute('aria-hidden', 'true');
   box.style.left = x; box.style.top = y;
   box.innerHTML = Array.from({length: n}, (_, i) => {
     const a = (i / n) * Math.PI * 2 + Math.random() * .4, d = (90 + Math.random() * 120) * spread;
-    return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * .7 - 60)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${Math.round(Math.random() * 120)}ms;background:${COLORS[i % COLORS.length]};${i % 3 ? '' : 'border-radius:50%;width:7px;height:7px'}"></i>`;
+    return `<i style="${ring ? `margin:${Math.round(Math.sin(a) * ring * .7)}px 0 0 ${Math.round(Math.cos(a) * ring)}px;` : ''}--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * .7 - 60)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${Math.round(Math.random() * 120)}ms;background:${COLORS[i % COLORS.length]};${i % 3 ? '' : 'border-radius:50%;width:7px;height:7px'}"></i>`;
   }).join('');
   host.appendChild(box); setTimeout(() => box.remove(), 2200);
 }
@@ -170,16 +171,17 @@ export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = nu
   el.className = 'fx-level' + (evolved ? ' evolved' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fx-level-title');
   el.innerHTML = `<div class="fx-level-rays" aria-hidden="true"></div><div class="fx-level-card">
     <span class="fx-level-eyebrow">${evolved ? 'NY FORM UPPLÅST' : 'NY NIVÅ'}</span>
-    <div class="fx-level-art">${evolved ? `<div class="fx-art-old">${oldArt}</div><i class="fx-flash" aria-hidden="true"></i>` : ''}<div class="fx-art-new">${art}</div></div>
+    <div class="fx-level-art">${evolved ? `<div class="fx-art-old">${oldArt}</div>${/hero-photo|<video|<img/i.test(oldArt + art) ? '' : '<i class="fx-flash" aria-hidden="true"></i>'}` : ''}<div class="fx-art-new">${art}</div></div>
     <h2 id="fx-level-title"><small>Level</small> <b class="fx-level-num">${from}</b></h2>
-    ${form ? `<p class="fx-level-form">${esc(name ? name + ' · ' : '')}${esc(form)}</p>` : ''}
+    ${form ? `<p class="fx-level-form later">${esc(name ? name + ' · ' : '')}${esc(form)}</p>` : ''}
     <p class="fx-level-sub">${evolved ? 'Din karaktär har tagit nästa form. Allt du gjort syns nu.' : nextAt ? `Nästa form vid level ${nextAt}.` : 'Din karaktär växer med dig.'}</p>
     <button class="btn full fx-level-go" type="button">Fortsätt</button></div>`;
   document.body.appendChild(el);
   const num = el.querySelector('.fx-level-num'), go = el.querySelector('.fx-level-go');
   const delay = evolved ? 1100 : 380;
   // Confetti bursts from the new level number, not over the character's face.
-  setTimeout(() => { num.textContent = to; num.classList.add('bump'); const r = num.getBoundingClientRect(); confetti(el, {n: evolved ? 46 : 34, x: r.width ? r.left + r.width / 2 + 'px' : '50%', y: r.height ? r.top + r.height / 2 + 'px' : '60%'}); }, reduced() ? 0 : delay);
+  // The new number and the form name arrive together; the confetti starts on a ring around the number, so it stays readable.
+  setTimeout(() => { num.textContent = to; num.classList.add('bump'); el.querySelector('.fx-level-form')?.classList.add('shown'); const r = num.getBoundingClientRect(); confetti(el, {n: evolved ? 46 : 34, ring: 46, x: r.width ? r.left + r.width / 2 + 'px' : '50%', y: r.height ? r.top + r.height / 2 + 'px' : '60%'}); }, reduced() ? 0 : delay);
   let closable = false; setTimeout(() => { closable = true; }, 500);
   const close = () => {
     if (!closable || !el.isConnected) return;
@@ -191,6 +193,12 @@ export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = nu
   el.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('fx-level-rays')) close(); });
   document.addEventListener('keydown', key);
   requestAnimationFrame(() => go.focus({preventScroll: true}));
+}
+
+// Closes the level-up moment at once (its save was rolled back, so the level did not happen).
+export function closeLevel() {
+  const el = document.querySelector('.fx-level'); if (!el) return;
+  el.classList.add('leaving'); setTimeout(() => { el.remove(); levelOpen = false; }, 280);
 }
 
 // A workout or skill unlock reward: sound only (the summary sheet shows the details).
@@ -254,6 +262,7 @@ const STYLES = `
 .fx-level-num{display:inline-block}.fx-level-num.bump{animation:fx-bump .6s cubic-bezier(.3,1.6,.5,1);color:var(--gold)}
 @keyframes fx-bump{0%{transform:scale(.6);opacity:.3}50%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
 .fx-level-form{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--mint)}
+.fx-level-form.later{opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease}.fx-level-form.later.shown{opacity:1;transform:none}
 .fx-level-sub{margin:8px auto 20px;max-width:280px;color:var(--muted);font-size:13px;line-height:1.6}
 .fx-level-go{min-height:48px}
 .sp-sum-prs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 4px}

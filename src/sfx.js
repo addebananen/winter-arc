@@ -141,14 +141,15 @@ export const voices = {
   },
   // One set logged: a plate clack with a low thump.
   set(o, t) {
-    hiss(o, t, {dur: .035, f: 2300, q: 1.3, peak: .3});
-    tone(o, t, {f: 1870, peak: .05, decay: .14, partials: [[1, 1], [1.41, .7]], send: .12});
-    tone(o, t, {f: 140, peak: .3, decay: .12, glideFrom: 1.8, glideTime: .05, partials: [[1, 1], [2, .45], [3, .15]], send: 0});
+    hiss(o, t, {dur: .04, f: 2300, q: 1.3, peak: .62});
+    tone(o, t, {f: 640, peak: .45, decay: .09, partials: [[1, 1], [2.76, .45]], send: .06});
+    tone(o, t, {f: 1870, peak: .15, decay: .14, partials: [[1, 1], [1.41, .7]], send: .12});
+    tone(o, t, {f: 140, peak: .44, decay: .12, glideFrom: 1.8, glideTime: .05, partials: [[1, 1], [2, .45], [3, .15]], send: 0});
   },
   // A personal record: a quick bright sparkle.
   pr(o, t) { sparkle(o, t, 4, 10, .05, .07); },
   // Rest countdown 3-2-1: a soft wood tick.
-  tick(o, t) { tone(o, t, {f: 1320, peak: .4, decay: .06, partials: [[1, 1], [2.02, .25]], send: .05}); hiss(o, t, {dur: .012, f: 4200, q: .9, peak: .06}); },
+  tick(o, t) { tone(o, t, {f: 1320, peak: .78, decay: .07, partials: [[1, 1], [2.02, .3]], send: .05}); hiss(o, t, {dur: .014, f: 4200, q: .9, peak: .1}); },
   // Rest is over: a two-tone bell.
   go(o, t) { bell(o, t, stepNote(3), .11, 1); bell(o, t + .13, stepNote(5), .13, 1.4); },
   // A workout saved: a short victory chord with a lift into it.
@@ -234,7 +235,8 @@ const PATTERNS = {light: [8], medium: [16], heavy: [28], success: [10, 70, 16], 
 export function haptic(kind = 'light') {
   if (!hapticsOn() || typeof navigator === 'undefined') return;
   const p = PATTERNS[kind] || PATTERNS.light;
-  if (isIOS()) { const taps = Math.ceil(p.length / 2); for (let i = 0; i < taps; i++) setTimeout(iosTap, i * 120); return; }
+  // iOS has one strength: the first tap runs inside the touch (later ones may be dropped), heavier kinds add taps.
+  if (isIOS()) { const taps = kind === 'heavy' ? 2 : Math.ceil(p.length / 2); iosTap(); for (let i = 1; i < taps; i++) setTimeout(iosTap, i * 70); return; }
   try { navigator.vibrate?.(p.length === 1 ? p[0] : p); } catch {}
 }
 // Sound and haptic together, the usual way to give feedback.

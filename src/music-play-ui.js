@@ -337,13 +337,16 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       g.on = null; ctl.handlers = null; ctl.end();
       finish({node, level, score: clean / test.length, color: b.color});
     };
-    const miss = midi => {
-      if (phase === 'test') missed = true;
-      said = T.pcOf(midi) === cur()?.pc ? '<span>Rätt ton men fel oktav. Leta på strängen som visas.</span>' : `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
+    // The right note in another octave: a tap on another string, or the mic hearing it an octave off. A mic reading
+    // only gets a hint (phone mics often read bass an octave wrong), a tap counts as a miss.
+    const miss = (midi, tapped = false) => {
+      const same = T.pcOf(midi) === cur()?.pc;
+      if (phase === 'test' && (tapped || !same)) missed = true;
+      said = same ? (tapped ? '<span>Rätt ton, men på en annan sträng.</span>' : '<span>Rätt ton men fel oktav. Leta på strängen som visas.</span>') : `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
       const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     };
     ctl.redraw = draw;
-    const octave = m => { const c = cur(), t = c && T.fretMidi(c.s, c.f); return t == null || m === t || m === t + 12; };
+    const octave = m => { const c = cur(), t = c && T.fretMidi(c.s, c.f); return t == null || m === t || m === t + 12 || (m === t - 12 && m < 28); };
     ctl.handlers = {expect: () => cur()?.pc ?? null, octave, hit, miss};
     begin(); ctl.start();
     g.on = (cmd, el) => {
@@ -355,7 +358,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       const [, s, f] = cmd.split(':').map(Number), midi = T.fretMidi(s, f), c = cur();
       A.note(midi, .6, 'bass');
       if (s === c.s && T.pcOf(midi) === c.pc) { ctl.accepted(c.pc); hit(); }
-      else { miss(midi); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake', 'miss'); setTimeout(() => el.classList.remove('miss'), 500); }
+      else { miss(midi, true); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake', 'miss'); setTimeout(() => el.classList.remove('miss'), 500); }
     };
   }
 
