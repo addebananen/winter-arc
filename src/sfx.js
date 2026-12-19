@@ -169,6 +169,19 @@ export const voices = {
   },
   // A reaction on a post: a bubbly blip.
   react(o, t) { tone(o, t, {f: 640, peak: .14, decay: .08, glideFrom: 1.45, glideTime: .06, partials: [[1, 1], [2, .1]], send: .15}); },
+  // Music games: right and wrong answers. High and airy or low and unpitched, so they never pull the
+  // ear towards another key right after a cadence.
+  correct(o, t) {
+    hiss(o, t, {dur: .2, type: 'highpass', f: 6500, peak: .025, attack: .01, send: .4});
+    bell(o, t, 100, .07, .4, .4); bell(o, t + .055, 107, .05, .5, .5);
+  },
+  combo(o, t) { voices.correct(o, t); bell(o, t + .11, 112, .04, .6, .6); },
+  miss(o, t) {
+    tone(o, t, {f: 92, peak: .24, decay: .13, glideFrom: 1.5, glideTime: .05, lp: 700, send: 0});
+    hiss(o, t, {dur: .06, type: 'lowpass', f: 600, peak: .07, send: 0});
+  },
+  // One star on the result screen; `n` (0, 1, 2) climbs.
+  star(o, t, {n = 0} = {}) { bell(o, t, stepNote(10 + n * 2), .1, .9, .5); sparkle(o, t + .04, 2, 12 + n * 2, .04, .035); },
   // Something failed: two soft low bumps, never a buzzer.
   error(o, t) {
     tone(o, t, {f: 196, peak: .14, decay: .08, type: 'triangle', lp: 900, send: 0});

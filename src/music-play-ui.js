@@ -22,7 +22,7 @@ export const HOW = {
   walk: ['Först spelas fyra ackord och sedan en ton.', 'Efter en kort paus går tonen stegvis ner till hemtonen. Räkna tonerna på vägen: det är svaret.', 'Tio frågor. Åtta rätt klarar nivån.'],
   fret: ['Du får ett tonnamn. Hitta tonen på halsen.', 'Spela den på din bas eller gitarr så hör mikrofonen vilken ton det är. Du kan också trycka på greppbrädan på skärmen.', 'Tio toner. Åtta rätt klarar nivån.'],
   pattern: ['Först visas hela mönstret: var fingrarna sitter, vad tonerna heter och hur långt det är mellan dem. Titta, lyssna och spela efter i lugn takt.', 'Sedan döljs mönstret. Spela tonerna i ordning från grundtonen och uppåt.', 'Tre mönster på olika ställen på halsen. Varje fel ton eller titt på facit drar ner resultatet.'],
-  neck: ['Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.', 'Sedan utan karta: tonerna kommer i blandad ordning. Spela rätt ton på rätt sträng.', 'En fel ton, eller att trycka på Visa, räknas som en miss. Åtta av tio utan miss klarar nivån.'],
+  neck: ['Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.', 'Sedan utan karta: tonerna kommer i blandad ordning. Spela rätt ton på rätt sträng.', 'En fel ton, eller att trycka på Visa, räknas som en miss. Minst 80 % av tonerna utan miss klarar nivån.'],
   earbass: ['Pianot spelar fyra ackord. Du får bara veta tonarten.', 'Lyssna efter den lägsta tonen i varje ackord och nynna den. Spela sedan fyra toner, en per ackord. Mikrofonen lyssnar inte medan pianot spelar.', 'Efter fyra toner rättas försöket: grönt är rätt och rött är fel. Du har tre försök per ackordföljd och kan lyssna hur många gånger du vill.'],
   echo: ['Först spelas tonartens ackord, sedan en kort fras på basen. Du får veta tonarten.', 'Nynna frasen och spela den sedan på basen, ton för ton. Dämpa förra tonen när du spelar nästa, så hör mikrofonen tydligt. Den lyssnar inte medan appen spelar.', 'Efter sista tonen rättas försöket: grönt är rätt och rött är fel. Tre försök per fras, och du kan lyssna hur många gånger du vill, även långsammare.'],
   bassline: ['Du får fyra ackord och en regel för vilka toner som får användas.', 'Tryck på ett slag och välj en ton. Lyssna på din basgång med trummor och ackord.', 'Tryck på Rätta. Röda slag bryter mot regeln. Jämför med exemplet och försök igen.'],
@@ -42,14 +42,14 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
   function instrument(g) {
     if (g.ctl) return g.ctl;
     const tr = T.createNoteTracker();
-    let stop = null, starting = false, lastPc = null, pend = null, heard = null;
+    let stop = null, starting = false, lastPc = null, pend = null, heard = null, quietSince = null;
     const ctl = g.ctl = {
       mode: pref.get(), handlers: null, redraw: null,
       // After a note is accepted, the same note still ringing must not count against the next one.
       accepted(pc) { lastPc = pc; pend = null; },
       bar() {
         const mic = ctl.mode === 'mic';
-        return `<div class="mg-input"><button type="button" class="chip ${mic ? 'active' : ''}" data-mg="input" aria-pressed="${mic}">${ic(mic ? 'mic' : 'tap')}<span>${mic ? 'Mikrofon på' : 'Tryck på skärmen'}</span></button>${mic ? '<span class="mg-live" aria-live="off"><small>Jag hör</small><b>–</b><i><u></u></i></span>' : ''}</div>`;
+        return `<div class="mg-input"><button type="button" class="chip ${mic ? 'active' : ''}" data-mg="input" aria-pressed="${mic}">${ic(mic ? 'mic' : 'tap')}<span>${mic ? 'Mikrofon på' : 'Tryck på skärmen'}</span></button>${mic ? '<span class="mg-live" aria-live="off"><small>Jag hör</small><b>–</b><i><u></u></i></span><span class="mg-deaf" role="status" hidden>Jag hör ingen ton. Håll telefonen närmare instrumentet, eller byt till Tryck på skärmen.</span>' : ''}</div>`;
       },
       async start() {
         if (stop || starting || ctl.mode !== 'mic') return;
@@ -68,6 +68,10 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       if (current() !== g) return;
       // While the app itself makes sound, hear nothing: the speaker is not the player.
       const ev = tr.push(f.t < A.busyUntil() ? {...f, freq: null, clarity: 0} : f), c = tr.candidate;
+      // Nothing heard for a while although a note is expected: say so, instead of waiting in silence.
+      const waiting = ctl.handlers?.expect?.() != null || !!ctl.handlers?.note;
+      if (!waiting || c != null || f.loud || f.t < A.busyUntil() || quietSince == null) quietSince = f.t;
+      const deaf = g.root.querySelector('.mg-deaf'); if (deaf) deaf.hidden = !(waiting && f.t - quietSince > 5);
       const live = g.root.querySelector('.mg-live');
       if (live) { live.querySelector('b').textContent = c != null ? T.pcName(c) : '–'; live.querySelector('u').style.transform = `scaleX(${f.level.toFixed(2)})`; live.classList.toggle('on', c != null); }
       const h = ctl.handlers; if (!h) return;
@@ -91,15 +95,17 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
   // Resolves true when the player presses Start. Shown for levels that are not cleared yet.
   function intro(node, level) {
     const b = branchOf(node.branch), type = level.game.type, steps = HOW[level.game.walk ? 'walk' : level.game.mode === 'guided' ? 'guided' : type] || [], played = PLAYED.has(type);
+    // From the second level of a skill the game is already known: lead with what is new, keep the how-to one tap away.
+    const known = level.n > 1 && node.levels[level.n - 2]?.game.type === type && M.levelOf(S(), node.id) >= level.n - 1;
     return new Promise(resolve => {
       const g = openOverlay(); g.color = b.color; g.results = []; g.combo = 0;
       const draw = () => {
         const mic = pref.get() === 'mic';
         g.root.innerHTML = `<div class="mg-card" style="--c:${b.color}">${frame({title: esc(level.name), sub: `<span>${esc(node.name)}</span> · <span>nivå</span> ${level.n}`, color: b.color, combo: 0})}<div class="mg-body mg-intro">
-          <div class="mg-prompt"><span class="mg-step">Så funkar övningen</span><h2>${esc(level.goal)}</h2></div>
-          <ol class="mg-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+          <div class="mg-prompt"><span class="mg-step">${known ? 'Nytt på den här nivån' : 'Så funkar övningen'}</span><h2>${esc(level.goal)}</h2></div>
+          ${known ? `${level.tip ? `<p class="mg-tip">${esc(level.tip)}</p>` : ''}<details class="mg-more"><summary>Så funkar övningen</summary><ol class="mg-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : `<ol class="mg-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}
           ${played ? `<div class="mg-choose"><strong>Hur vill du spela?</strong><div class="mg-row"><button type="button" class="chip ${mic ? 'active' : ''}" data-mg="use:mic" aria-pressed="${mic}">${ic('mic')}<span>Med instrumentet</span></button><button type="button" class="chip ${mic ? '' : 'active'}" data-mg="use:tap" aria-pressed="${!mic}">${ic('tap')}<span>Tryck på skärmen</span></button></div><p class="muted">${mic ? 'Mikrofonen hör vilken ton du spelar på basen eller gitarren. Håll telefonen nära instrumentet eller förstärkaren.' : 'Du trycker på greppbrädan på skärmen i stället för att spela.'}</p></div>` : ''}
-          <div class="mg-theory"><strong>Bra att veta</strong><p>${esc(node.learn)}</p>${level.tip ? `<p class="mg-tip">${esc(level.tip)}</p>` : ''}</div>
+          ${known ? '' : `<div class="mg-theory"><strong>Bra att veta</strong><p>${esc(node.learn)}</p>${level.tip ? `<p class="mg-tip">${esc(level.tip)}</p>` : ''}</div>`}
           <div class="mg-row mg-stick"><button type="button" class="btn" data-mg="start">${ic('play')}<span>Starta</span></button></div>
         </div></div>`;
       };

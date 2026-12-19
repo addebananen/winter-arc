@@ -6,6 +6,7 @@
 // `navigator.audioSession` (iOS 17+) makes sound play even with the ring/silent switch on, and is
 // switched to play-and-record while the microphone is in use.
 import {freqOf, detectPitch, QUIET} from './music-theory.js';
+import {chain, voices} from './sfx.js';
 
 let ctx = null, master = null, comp = null;
 const AC = () => (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) || null;
@@ -15,8 +16,9 @@ function session(type) { try { if (navigator.audioSession) navigator.audioSessio
 
 export function unlock() {
   const C = AC(); if (!C) return null;
+  // The rest of the app mixes its sounds with other audio ('ambient'); the music games need 'playback'.
+  if (!micStream) session('playback');
   if (!ctx) {
-    session('playback');
     ctx = new C({latencyHint: 'interactive'});
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
     master = ctx.createGain(); master.gain.value = .8;
@@ -168,7 +170,8 @@ export function play(events, {bpm = 80, at} = {}) {
   busy = Math.max(busy, end + .35);
   return end;
 }
-export const note = (midi, dur = .8, inst = 'keys') => play([{t: 0, notes: [midi], dur, inst}], {bpm: 60});
+// A tapped note sounds at once (play() schedules 60 ms ahead, which feels late under a finger).
+export const note = (midi, dur = .8, inst = 'keys') => { unlock(); return play([{t: 0, notes: [midi], dur, inst}], {bpm: 60, at: ctx ? ctx.currentTime - .055 : undefined}); };
 
 // One bar of drums starting at a beat offset: kick 1 & 3, snare 2 & 4, eighth hats.
 export const drumBar = (bar, beatsPerBar = 4) => [
@@ -178,14 +181,16 @@ export const drumBar = (bar, beatsPerBar = 4) => [
 ];
 
 // Short sound effects for feedback. Pleasant, never harsh.
+// They share their sound family with the rest of the app (src/sfx.js): a short room reverb, bells, sparkle.
+// Right and wrong are high and airy or low and unpitched, so they never blur the key being trained.
+let fx = null, lastStar = -9, stars = 0;
 export function sfx(kind) {
   if (!unlock()) return;
-  const t = ctx.currentTime + .01; busy = Math.max(busy, t + .7);
-  const seq = {
-    right: [[76, 0], [83, .07]], wrong: [[52, 0], [51, .09]], combo: [[79, 0], [84, .06], [88, .12]],
-    star: [[88, 0], [95, .05]], clear: [[72, 0], [76, .1], [79, .2], [84, .3], [88, .42]], tap: [[84, 0]],
-  }[kind] || [];
-  for (const [m, d] of seq) synthKeys(m, t + d, kind === 'clear' ? .5 : .18, kind === 'wrong' ? .45 : .6, master);
+  const t = ctx.currentTime + .01; busy = Math.max(busy, t + (kind === 'clear' ? 1.8 : .8));
+  fx ??= chain(ctx, .5);
+  if (kind === 'star') { stars = t - lastStar < 1 ? stars + 1 : 0; lastStar = t; }
+  const voice = {right: 'correct', wrong: 'miss', combo: 'combo', star: 'star', clear: 'level', tap: 'tick', unlock: 'unlock'}[kind];
+  if (voice) voices[voice](fx, t, {n: Math.min(stars, 2)});
 }
 
 // ---------- microphone ----------

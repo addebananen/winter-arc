@@ -556,7 +556,7 @@ export default {
  "Tre mönster på olika ställen på halsen. Varje fel ton eller titt på facit drar ner resultatet.": "Three patterns in different places on the neck. Every wrong note or peek at the answer lowers the result.",
  "Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.": "First with the map: the notes are shown on the neck. Play them in order and say the name out loud.",
  "Sedan utan karta: tonerna kommer i blandad ordning. Spela rätt ton på rätt sträng.": "Then without the map: the notes come in mixed order. Play the right note on the right string.",
- "En fel ton, eller att trycka på Visa, räknas som en miss. Åtta av tio utan miss klarar nivån.": "A wrong note, or tapping Show, counts as a miss. Eight out of ten without a miss clears the level.",
+ "En fel ton, eller att trycka på Visa, räknas som en miss. Minst 80 % av tonerna utan miss klarar nivån.": "A wrong note, or tapping Show, counts as a miss. At least 80 % of the notes without a miss clears the level.",
  "Du får fyra ackord och en regel för vilka toner som får användas.": "You get four chords and a rule for which notes may be used.",
  "Tryck på ett slag och välj en ton. Lyssna på din basgång med trummor och ackord.": "Tap a beat and choose a note. Listen to your bass line with drums and chords.",
  "Tryck på Rätta. Röda slag bryter mot regeln. Jämför med exemplet och försök igen.": "Tap Check. Red beats break the rule. Compare with the example and try again.",

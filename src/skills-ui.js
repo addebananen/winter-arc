@@ -14,7 +14,7 @@ export function createSkillsUI({getState, I, esc, button, bar, today, modal, com
   let branch = 'all';
   const state = () => SK.ensureSkills(getState());
   const STATUS = {locked: 'Förkunskap saknas', open: 'Redo att börja', progress: 'Pågår', mastered: 'Bemästrad'};
-  const statName = {Strength: 'Strength', Flexibility: 'Flexibility', Discipline: 'Discipline'};
+  const statName = {Strength: 'Styrka', Flexibility: 'Rörlighet', Discipline: 'Disciplin'};
   const thumb = (l, cls = 'sk-mini') => moves?.[l.anim] ? poseSVG(moves[l.anim], moves[l.anim].key ?? 0, cls) : '';
   const focusLevel = (s, t) => t.levels[Math.min(t.levels.length - 1, SK.levelOf(s, t.id))];
   // Picture of a skill workout (sk-<tree>-<level>) for the goal card and the road.

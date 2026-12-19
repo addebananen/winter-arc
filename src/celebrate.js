@@ -224,4 +224,12 @@ export function install() {
   sfx.install();
   if (injected || typeof document === 'undefined') return; injected = true;
   const s = document.createElement('style'); s.id = 'celebrate-css'; s.textContent = STYLES; document.head.appendChild(s);
+  document.addEventListener('input', e => { if (e.target?.type === 'range') fillRange(e.target); });
 }
+
+// Range sliders: paint the part left of the thumb (Safari has no accent fill).
+function fillRange(el) {
+  const min = Number(el.min) || 0, max = Number(el.max || 100), v = Number(el.value);
+  el.style.setProperty('--fill', `${max > min ? ((v - min) / (max - min)) * 100 : 0}%`);
+}
+export function fillRanges(root) { root?.querySelectorAll?.('input[type=range]').forEach(fillRange); }

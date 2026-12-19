@@ -143,7 +143,7 @@ body.mg-open{overflow:hidden}
 .mg-opt:disabled{opacity:1;cursor:default}
 .mg-opt.right{background:color-mix(in srgb,var(--mint) 22%,#1c2729);border-color:var(--mint)}
 .mg-opt.wrong{background:#3a2426;border-color:#9c5b5b}
-.mg-opt:disabled:not(.right):not(.wrong){opacity:.45}
+.mg-opt:disabled:not(.right):not(.wrong){opacity:.62}
 .pop{animation:mg-pop .45s var(--ease-out,ease-out)}
 @keyframes mg-pop{40%{transform:scale(1.08)}}
 .shake{animation:mg-shake .4s ease-in-out}
@@ -177,7 +177,7 @@ body.mg-open{overflow:hidden}
 .mg-row .btn.ghost{background:#1c2729;color:var(--text);padding:12px 17px}
 .mg-row .chip svg{width:14px;height:14px}
 /* fretboard */
-.mg-board{--fw:max(30px,calc((min(100vw,560px) - 74px) / var(--cols)));overflow-x:auto;padding:8px 2px 4px;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#1a1512,#15110e);border-radius:16px;border:1px solid #3a2f26}
+.mg-board{--fw:max(22px,calc((min(100vw,560px) - 74px) / var(--cols)));overflow-x:auto;padding:8px 2px 4px;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#1a1512,#15110e);border-radius:16px;border:1px solid #3a2f26}
 .mg-frets,.mg-string{display:grid;grid-template-columns:22px repeat(var(--cols),minmax(var(--fw),1fr));align-items:center;min-width:calc(22px + var(--cols) * var(--fw))}
 .mg-frets{padding-left:22px;grid-template-columns:repeat(var(--cols),minmax(var(--fw),1fr));font-size:9px;color:#8a7a69;text-align:center;margin-bottom:2px}
 .mg-frets span.dot:after,.mg-frets span.dbl:after{content:"•";color:#b39b7f;margin-left:3px}
@@ -190,7 +190,7 @@ body.mg-open{overflow:hidden}
 .mg-fret{position:relative;height:46px;border-right:2px solid #6e665a;display:grid;place-items:center;z-index:1}
 .mg-fret.open{border-right:5px solid #d8d0c0;background:#0f0c0a}
 .mg-fret:disabled{opacity:1}
-.mg-fret i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:#3a332b;color:#f0e6d6;animation:mg-pop .35s var(--ease-out,ease-out)}
+.mg-fret i{font-style:normal;width:min(32px,calc(var(--fw) - 1px));height:min(32px,calc(var(--fw) - 1px));border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:#3a332b;color:#f0e6d6;animation:mg-pop .35s var(--ease-out,ease-out)}
 .mg-fret.root i{background:var(--c);color:#1a2426;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}
 .mg-fret.m-right i{background:var(--mint);color:#16302c}
 .mg-fret.m-wrong i{background:#a45c5c;color:#fff}
@@ -299,6 +299,17 @@ body.mg-open{overflow:hidden}
 .mg-theory,.mg-choose{border-radius:16px;padding:12px 14px;background:#141d1f;border:1px solid var(--line);font-size:13px;line-height:1.6;color:#cdd9d6}
 .mg-theory strong,.mg-choose strong{display:block;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .mg-theory .mg-tip{margin-top:8px;color:var(--mint)}
+.mg-intro>.mg-tip{margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 10%,#18222400);border:1px solid color-mix(in srgb,var(--c) 30%,transparent);color:var(--text);font-size:13px;line-height:1.6}
+.mg-more{border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.mg-more summary{cursor:pointer;padding:10px 0;font-size:12px;font-weight:700;color:var(--muted);list-style:none}
+.mg-more summary::-webkit-details-marker{display:none}
+.mg-more summary:after{content:" ›";display:inline-block;transition:transform .2s}
+.mg-more[open] summary:after{transform:rotate(90deg)}
+.mg-deaf{display:block;width:100%;margin-top:8px;padding:9px 12px;border-radius:12px;background:#2b2a1f;border:1px solid #5a5236;color:#eadfbe;font-size:12px;line-height:1.5;text-align:center;animation:mg-pop .3s var(--ease-out,ease-out)}
+.mg-deaf[hidden]{display:none}
+.mg-unlocks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:4px 0 2px}
+.mg-unlocks small{width:100%;text-align:center;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);font-weight:700}
+.mg-unlocks .mt-chip{animation:mg-pop .5s var(--ease-out,ease-out) calc(1.7s + var(--d) * .12s) both}
 .mg-choose .mg-row{justify-content:flex-start;margin-bottom:8px}
 .mg-choose p{font-size:12px}
 .mg-choose .chip,.mg-input .chip{display:inline-flex;align-items:center;gap:7px;min-height:40px}

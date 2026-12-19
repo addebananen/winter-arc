@@ -59,6 +59,29 @@ test('the chord-tone question names the role of the note above the bass', () => 
   }
 });
 
+test('tension levels grade 9, 11 and 13 as themselves, never as the third or fifth', () => {
+  const R = T.rng(5), seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const q = T.chordToneQuestion(R, {chords: ['maj', 'min'], pool: ['1', '3', '5', '9', '11', '13']});
+    const bass = q.play.find(e => e.inst === 'bass').notes[0], top = q.play[q.play.length - 1].notes[0];
+    const iv = ((top - bass) % 12 + 12) % 12, want = {'1': [0], '3': [3, 4], '5': [7], '9': [2], '11': [5], '13': [9]}[q.answer];
+    assert.ok(want.includes(iv), `${q.prompt} ${q.answer} ${iv}`);
+    assert.ok(q.options.some(o => o.id === q.answer), 'the answer is one of the buttons');
+    seen.add(q.answer);
+  }
+  assert.deepEqual([...seen].sort(), ['1', '11', '13', '3', '5', '9']);
+});
+
+test('higher or lower shows the octave and the direction in the answer', () => {
+  const R = T.rng(3);
+  for (let i = 0; i < 40; i++) {
+    const q = T.compareQuestion(R, {mode: 'direction', gaps: [3, 7]});
+    const notes = q.facts.find(f => f[0] === 'Toner')[1];
+    assert.match(notes, q.answer === 'up' ? /↗/ : /↘/, notes);
+    assert.match(notes, /\d .* \S+\d$/, notes);
+  }
+});
+
 test('bass lines: rules grade the beats a teacher would mark', () => {
   const line = {key: 'C', root: T.parseNote('C2'), chords: ['I', 'vi', 'IV', 'V'].map(deg => { const d = T.diatonic(deg), r = T.transpose(T.parseNote('C2'), d.iv); return {deg, q: d.q, root: r, name: T.chordName(r, d.q)}; })};
   assert.equal(T.gradeBassLine(line, Array(16).fill('R'), 'root').score, 1);

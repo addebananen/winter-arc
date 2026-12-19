@@ -694,10 +694,12 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
   async function finish({node, level, score, mix, color}) {
     if (!G) return;
     const g = G, d = today(), s = state();
-    let res = null, saved = false;
+    let res = null, saved = false, unlocks = [];
     try {
       const probe = structuredClone(s);
       res = mix ? M.recordMix(probe, score, d) : M.record(probe, node.id, level.n, score, d);
+      // Skills this result opens up, to show and celebrate on the result screen.
+      if (!mix && res.cleared) unlocks = M.NODES.filter(x => x.id !== node.id && !M.canPlay(s, x.id, 1) && M.canPlay(probe, x.id, 1));
       if (mix ? res.ok : (res.improved || res.cleared || res.newDay)) { await commit(x => mix ? M.recordMix(x, score, d) : M.record(x, node.id, level.n, score, d)); saved = true; }
     } catch (e) { toast(e.message || 'Kunde inte spara resultatet.'); }
     if (G !== g) return;
@@ -710,10 +712,11 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
       <div class="mg-body">
         <div class="mg-score"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="${R}" class="bg"/><circle cx="80" cy="80" r="${R}" class="fg" style="stroke-dasharray:${C};--off:${C * (1 - score)};stroke-dashoffset:${C}"/></svg><div><b data-count="${pct}">0</b><small>%</small></div></div>
         <div class="mg-end-stars">${[1, 2, 3].map(i => `<span class="${i <= st ? 'won' : ''}" style="--d:${i}">${star(i <= st)}</span>`).join('')}</div>
-        <h2>${mix ? (pass ? 'Mixen klar!' : 'Bra repetition') : res?.cleared ? (res.mastered ? 'Gren bemästrad!' : 'Nivå klar!') : pass ? (res?.improved ? 'Nytt rekord!' : 'Snyggt!') : 'Nästan!'}</h2>
+        <h2>${mix ? (pass ? 'Mixen klar!' : 'Bra repetition') : res?.cleared ? (res.mastered ? `<span>${esc(node.name)}</span> <span>bemästrad!</span>` : 'Nivå klar!') : pass ? (res?.improved ? 'Nytt rekord!' : 'Snyggt!') : 'Nästan!'}</h2>
         <p class="muted">${pass ? (mix ? 'Blandad repetition sitter längst.' : st < 3 ? 'Spela igen för fler stjärnor.' : 'Felfritt. Perfekt.') : mix ? '70 % behövs för att mixen ska räknas.' : '80 % behövs för att klara nivån. Försök igen, det sitter snart.'}</p>
         <div class="mt-chips center">${gain ? `<span class="mt-chip">${ic('bolt')}<span>Music</span> <b>+${gain}</b></span>` : ''}${streak ? `<span class="mt-chip ${res?.newDay ? 'hot' : ''}">${ic('flame')}<b>${streak}</b> <span>dagars streak</span></span>` : ''}${g.best >= 3 ? `<span class="mt-chip gold">${ic('flame')}<span>Bästa combo</span> <b>×${g.best}</b></span>` : ''}</div>
         ${!saved && pass && !mix && !res?.improved && !res?.newDay ? '<p class="mt-hint"><span>Du har redan det här resultatet.</span></p>' : ''}
+        ${saved && unlocks.length ? `<div class="mg-unlocks"><small>Nytt upplåst</small>${unlocks.map((x, i) => `<span class="mt-chip gold" style="--d:${i}">${ic('bolt')}<b>${esc(x.name)}</b></span>`).join('')}</div>` : ''}
         <div class="mg-row col">
           ${nextLevel ? `<button type="button" class="btn" data-mg="next-level">${ic('arrow')}<span>Nästa nivå</span></button>` : ''}
           <button type="button" class="btn ${nextLevel ? 'ghost' : ''}" data-mg="again">${ic('replay')}<span>Spela igen</span></button>
@@ -727,6 +730,7 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
     requestAnimationFrame(up);
     for (let i = 1; i <= st; i++) setTimeout(() => G === g && A.sfx('star'), 700 + i * 260);
     if (pass) { setTimeout(() => G === g && A.sfx('clear'), 300); if (!reduced()) confetti(g.root, color); }
+    if (saved && unlocks.length) setTimeout(() => G === g && A.sfx('unlock'), 1700);
     g.on = cmd => {
       if (cmd === 'close') return closeGame();
       if (cmd === 'again') return mix ? startMix() : startLevel(node.id, level.n);

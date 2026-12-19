@@ -35,7 +35,12 @@ export function parseNote(name) {
   return {l: LETTERS.indexOf(m[1]), a, o: m[3] === undefined ? 4 : Number(m[3])};
 }
 export const midiOf = n => 12 * (n.o + 1) + NATURAL[n.l] + n.a;
-export const nameOf = n => LETTERS[n.l] + ACC[n.a];
+// Double flats and sharps are written as the simpler neighbour (B𝄫 → A, F𝄪 → G): easier to find on the neck.
+export const nameOf = n => {
+  if (Math.abs(n.a) !== 2) return LETTERS[n.l] + ACC[n.a];
+  const l = (n.l + (n.a < 0 ? 6 : 1)) % 7, a = n.a < 0 ? n.a + ((NATURAL[n.l] - NATURAL[l] + 12) % 12) : n.a - ((NATURAL[l] - NATURAL[n.l] + 12) % 12);
+  return LETTERS[l] + ACC[a];
+};
 export const pcOf = midi => ((midi % 12) + 12) % 12;
 export function transpose(note, iv, down = false) {
   const [steps, st] = INTERVALS[iv];
@@ -189,7 +194,9 @@ export function degreeQuestion(R, {pool, minor = false, walk = false, help = fal
 // neighbour or a leap? home: after a cadence, does the note rest on the key note or want to move on?
 export function compareQuestion(R, {mode, gaps = [7, 12], leaps = [5, 7, 9, 12]}) {
   const two = (a, b) => [{t: 0, notes: [a], dur: 1, inst: 'keys'}, {t: 1.2, notes: [b], dur: 1.4, inst: 'keys'}];
-  const names = (a, b) => `${pcName(a)} → ${pcName(b)}`, first = 55 + R.int(10);
+  // With octave numbers and an arrow, so "lower" never reads as E → G.
+  const named = m => `${pcName(m)}${Math.floor(m / 12) - 1}`;
+  const names = (a, b) => `${named(a)} ${b > a ? '↗' : b < a ? '↘' : '→'} ${named(b)}`, first = 55 + R.int(10);
   if (mode === 'home') {
     const key = R.pick(KEYS), root = keyRoot(key), home = R() < .5, iv = home ? '1' : R.pick(['2', '4', '7']);
     const note = noteFor(R, root, iv);
@@ -241,10 +248,12 @@ export function chordToneQuestion(R, {chords, pool}) {
   const q = R.pick(chords), key = R.pick(KEYS), root = keyRoot(key), tones = CHORDS[q].tones;
   const candidates = pool.map(p => p === '3' ? tones.find(t => t === '3' || t === 'b3') : p === '5' ? tones.find(t => t.endsWith('5')) : p === '7' ? tones.find(t => t.endsWith('7')) : p).filter(Boolean);
   const iv = R.pick(candidates), r = midiOf(root);
-  const target = r + 12 + semis(iv);
+  // Tensions (9, 11, 13) already lie an octave up, so they are voiced an octave lower to stay in a clear register.
+  const target = r + (semis(iv) >= 12 ? 0 : 12) + semis(iv);
   const chord = tones.map(t => r + semis(t));
   const play = [{t: 0, notes: [r - 12], dur: 2.2, inst: 'bass'}, {t: 0, notes: chord, dur: 2.2, inst: 'keys', vel: .55}, {t: 2.4, notes: [target], dur: 1.4, inst: 'keys'}];
-  const kind = iv === '1' ? '1' : iv.endsWith('3') ? '3' : iv.endsWith('5') ? '5' : iv.endsWith('7') ? '7' : iv;
+  // Only a third, fifth or seventh with an accidental folds into its role; 13 stays 13 (it also ends in 3).
+  const kind = iv === '1' ? '1' : /^(b|#|bb)?3$/.test(iv) ? '3' : /^(b|#|bb)?5$/.test(iv) ? '5' : /^(b|#|bb)?7$/.test(iv) ? '7' : iv;
   return {
     kind: 'chordtone', prompt: `Ackord: ${chordName(root, q)}. Vilken roll har den sista tonen?`,
     options: pool.map(id => ({id, label: toneLabel[id] || degreeLabel(id), sub: degreeLabel(id)})), answer: kind, play,
