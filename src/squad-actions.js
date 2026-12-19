@@ -34,7 +34,8 @@ export function createSquadActions(d) {
     const e = state().history[day]?.entries?.[habitId];
     if (!e || !(e.value >= e.target)) { if (bar?.habitId === habitId) hideBar(); return false; }
     if (Q.isAlways(state(), habitId) && !Q.isShared(state(), day, habitId)) await setShare(habitId, day, true);
-    bar = {habitId, day, xpText}; drawBar(); return true;
+    // A short pause first, so the check-in animation is seen before the bar slides up over the list.
+    bar = {habitId, day, xpText}; const shown = bar; setTimeout(() => { if (bar === shown) drawBar(); }, 700); return true;
   }
   async function setShare(habitId, day, on) {
     await d.commit(s => Q.setShared(s, day, habitId, on));

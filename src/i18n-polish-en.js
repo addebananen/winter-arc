@@ -1,0 +1,21 @@
+// Swedish → English for the polish round: celebrations, sounds and fixes across the app.
+export default {
+ "NY FORM UPPLÅST": "NEW FORM UNLOCKED",
+ "NY NIVÅ": "LEVEL UP",
+ "Din karaktär har tagit nästa form. Allt du gjort syns nu.": "Your character has taken its next form. Everything you have done shows now.",
+ "Nästa form vid level {#}.": "Next form at level {#}.",
+ "Din karaktär växer med dig.": "Your character grows with you.",
+ "Perfekt dag": "Perfect day",
+ "Perfekt dag. Alla dagens vanor är klara.": "Perfect day. Every habit for today is done.",
+ "Snyggt! {#} av {#} klara idag.": "Nice! {#} of {#} done today.",
+ "Ljud & vibration": "Sound & vibration",
+ "Korta ljud när du checkar in, går upp i level och tränar. De blandas med din musik och följer telefonens ljudlöst-läge.": "Short sounds when you check in, level up and train. They mix with your music and follow the phone's silent mode.",
+ "Registrera framsteg": "Log progress",
+ "minut": "minute",
+ "nytt rekord": "new record",
+ "nya rekord": "new records",
+ "{#} avklarade set.": "{#} completed sets.",
+ "Ett set har värden men är inte bockat. Det sparas inte.": "One set has values but is not ticked. It will not be saved.",
+ "{#} set har värden men är inte bockade. De sparas inte.": "{#} sets have values but are not ticked. They will not be saved.",
+ "Bocka av dem först om de ska räknas.": "Tick them first if they should count.",
+};
