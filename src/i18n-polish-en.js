@@ -45,6 +45,11 @@ export default {
  "Blått möter rött": "Blue meets red",
  "Gränslös": "Limitless",
  "Historik": "History",
+ "Jag hör ljud men ingen tydlig ton. Spela en sträng i taget och dämpa de andra.": "I hear sound but no clear note. Play one string at a time and mute the others.",
+ "Set per vecka": "Sets per week",
+ "den här veckan": "this week",
+ "Senaste rekord": "Latest records",
+ "v.{#}": "W{#}",
  "{#} övning": "{#} exercise",
  "{#} kg uppskattad maxstyrka": "{#} kg estimated max",
  "{#} minut": "{#} minute",
@@ -53,4 +58,6 @@ export default {
  "Glömde du avsluta passet? Ange hur länge du faktiskt tränade.": "Forgot to finish the workout? Enter how long you actually trained.",
  "Glömde du avsluta passet?": "Forgot to finish the workout?",
  "Ange hur länge du faktiskt tränade.": "Enter how long you actually trained.",
+ "FORMER": "FORMS",
+ "Former": "Forms",
 };

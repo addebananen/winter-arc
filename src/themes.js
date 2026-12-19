@@ -98,10 +98,25 @@ export function applyTheme(id = theme, doc = document) {
   let style = doc.getElementById('theme-style');
   const css = themeCss(id, doc);
   if (!css) { style?.remove(); } else {
-    if (!style) { style = doc.createElement('style'); style.id = 'theme-style'; doc.head.append(style); }
+    if (!style) { style = doc.createElement('style'); style.id = 'theme-style'; }
     style.textContent = css;
+    if (doc.head.lastElementChild !== style) doc.head.append(style);
   }
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', themes[id].bg);
+  watch(doc);
+}
+
+// Feature modules inject their own CSS when first shown (squad, music, celebrations). Recolour again
+// when that happens, and keep the theme sheet last so it wins over the newly added rules.
+let watching = false;
+function watch(doc) {
+  if (watching || typeof MutationObserver === 'undefined' || !doc.head) return;
+  watching = true; let queued = 0;
+  new MutationObserver(list => {
+    if (!themes[theme]?.map) return;
+    if (!list.some(m => [...m.addedNodes].some(n => n.nodeName === 'STYLE' && n.id !== 'theme-style'))) return;
+    clearTimeout(queued); queued = setTimeout(() => applyTheme(theme, doc), 0);
+  }).observe(doc.head, {childList: true});
 }
 
 export function setTheme(id) {

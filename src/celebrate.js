@@ -32,6 +32,7 @@ export function after(snap, view) {
     if (old && old !== v) { v.replaceWith(old); old.play?.().catch(() => {}); }
   }
   if (!reduced()) { fillBars(snap.bars, same); countUp(snap.counts, same); }
+  edges();
   const jobs = queued; queued = [];
   for (const job of jobs) job();
   const now = performance.now();
@@ -75,6 +76,14 @@ function countUp(prev, same) {
       if (k < 1 && el.isConnected) requestAnimationFrame(step);
     };
     el.textContent = fmt(from) + suffix; requestAnimationFrame(step);
+  }
+}
+// Rows that scroll sideways (tabs, chips, the skill tree) fade at the edge that has more to show.
+function edges() {
+  for (const el of document.querySelectorAll('.sk-map-wrap,.tabs,.chips')) {
+    const update = () => { const max = el.scrollWidth - el.clientWidth; el.classList.toggle('fade-l', el.scrollLeft > 4); el.classList.toggle('fade-r', max > 4 && el.scrollLeft < max - 4); };
+    update();
+    if (!el.dataset.fades) { el.dataset.fades = '1'; el.addEventListener('scroll', update, {passive: true}); }
   }
 }
 // Runs once after the next redraw.
@@ -235,6 +244,9 @@ const STYLES = `
 .sp-sum-prs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 4px}
 .sp-sum-prs span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);font-size:12px;font-weight:600;animation:fx-rise .5s cubic-bezier(.2,1.2,.4,1) both}
 .sp-sum-prs svg{width:14px;height:14px}
+.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+.fade-l{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 34px),transparent)}
+.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
 .sp-sum-prs b{font-weight:800;color:#f3e6c8;margin-left:2px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.fx-level,.fx-level *,.fx-banner,.fx-banner *{animation:none!important}.fx-level-rays{display:none}.evolved .fx-art-old{display:none}}
 `;

@@ -42,7 +42,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
   function instrument(g) {
     if (g.ctl) return g.ctl;
     const tr = T.createNoteTracker();
-    let stop = null, starting = false, lastPc = null, pend = null, heard = null, quietSince = null;
+    let stop = null, starting = false, lastPc = null, pend = null, heard = null, quietSince = null, lastT = null, muddy = 0;
     const ctl = g.ctl = {
       mode: pref.get(), handlers: null, redraw: null,
       // After a note is accepted, the same note still ringing must not count against the next one.
@@ -71,7 +71,15 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       // Nothing heard for a while although a note is expected: say so, instead of waiting in silence.
       const waiting = ctl.handlers?.expect?.() != null || !!ctl.handlers?.note;
       if (!waiting || c != null || f.loud || f.t < A.busyUntil() || quietSince == null) quietSince = f.t;
-      const deaf = g.root.querySelector('.mg-deaf'); if (deaf) deaf.hidden = !(waiting && f.t - quietSince > 5);
+      // Sound without a clear note (several strings ringing, noise): a different hint.
+      const dt = lastT == null ? 0 : Math.min(.2, Math.max(0, f.t - lastT)); lastT = f.t;
+      if (!waiting || c != null) muddy = 0; else if (f.loud && f.t >= A.busyUntil()) muddy += dt;
+      const deaf = g.root.querySelector('.mg-deaf');
+      if (deaf) {
+        const kind = muddy > 2.5 ? 'muddy' : waiting && f.t - quietSince > 5 ? 'quiet' : '';
+        deaf.hidden = !kind;
+        if (kind && deaf.dataset.kind !== kind) { deaf.dataset.kind = kind; deaf.textContent = kind === 'muddy' ? 'Jag hör ljud men ingen tydlig ton. Spela en sträng i taget och dämpa de andra.' : 'Jag hör ingen ton. Håll telefonen närmare instrumentet, eller byt till Tryck på skärmen.'; }
+      }
       const live = g.root.querySelector('.mg-live');
       if (live) { live.querySelector('b').textContent = c != null ? T.pcName(c) : '–'; live.querySelector('u').style.transform = `scaleX(${f.level.toFixed(2)})`; live.classList.toggle('on', c != null); }
       const h = ctl.handlers; if (!h) return;
