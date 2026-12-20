@@ -112,6 +112,14 @@ test('rhythm taps are matched once per target, early and late both count within 
   const r = T.gradeTaps([10, 590, 1290, 1800, 1805], targets, beat);
   assert.equal(r.hit, 4); assert.equal(r.extra, 1); assert.ok(r.score < 1 && r.score > .8);
   assert.equal(T.gradeTaps([300, 900], targets, beat).hit, 0);
+  // steady taps that are all late by about the same amount read as a delay in the sound, not as bad timing
+  const beats = Array.from({length: 16}, (x, i) => 1000 + i * 600), late = beats.map((t, i) => t + 180 + (i % 3 - 1) * 12);
+  assert.ok(Math.abs(T.tapDrift(late, beats, 600) - 180) <= 12);
+  assert.ok(T.gradeTaps(late, beats, 600).score < .2, 'without the correction every tap is a miss');
+  assert.equal(T.gradeTaps(late.map(t => t - T.tapDrift(late, beats, 600)), beats, 600).hit, 16);
+  assert.equal(T.tapDrift(beats.map((t, i) => t + (i % 2 ? 140 : -120)), beats, 600), 0, 'uneven taps are not a delay');
+  assert.equal(T.tapDrift(beats.map(t => t + 10), beats, 600), 0, 'a few ms need no correction');
+  assert.equal(T.tapDrift(late.slice(0, 4), beats, 600), 0, 'too few taps to tell');
 });
 
 test('pitch detection finds a sung fundamental and folds octaves', () => {

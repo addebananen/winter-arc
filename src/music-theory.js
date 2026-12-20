@@ -534,6 +534,19 @@ export function gradeTaps(taps, targets, beatMs) {
   return {hit, perfect, extra, total: targets.length, avg: hit ? Math.round(err / hit) : null, score: Math.max(0, (hit - extra * .5) / targets.length)};
 }
 
+// A steady lead or lag in the taps (ms, positive = late): what a delay in the sound, such as Bluetooth headphones,
+// looks like. Each tap is compared with its nearest target. Taps too few or too spread out to be a delay give 0.
+export function tapDrift(taps, targets, beatMs) {
+  let gap = beatMs;
+  for (let i = 1; i < targets.length; i++) gap = Math.min(gap, targets[i] - targets[i - 1]);
+  const reach = Math.min(350, gap * .45), ds = [];
+  for (const x of taps) { let d = Infinity; for (const t of targets) if (Math.abs(x - t) < Math.abs(d)) d = x - t; if (Math.abs(d) <= reach) ds.push(d); }
+  if (ds.length < Math.max(6, targets.length * .6)) return 0;
+  const mid = a => { const s = [...a].sort((p, q) => p - q), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  const m = mid(ds), spread = mid(ds.map(d => Math.abs(d - m)));
+  return spread <= 40 && Math.abs(m) >= 25 ? Math.round(m) : 0;
+}
+
 // ---------- pitch detection ----------
 // Below this a signal is digital silence. Everything else is judged against the room noise, never a fixed level.
 export const QUIET = .00005;

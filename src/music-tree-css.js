@@ -154,6 +154,7 @@ body.mg-open{overflow:hidden}
 .mg-reveal{border-radius:16px;padding:12px 14px;background:#172123;border:1px solid var(--line);animation:mg-up .3s var(--ease-out,ease-out) both}
 @keyframes mg-up{from{opacity:0;transform:translateY(10px)}}
 .mg-reveal.ok{border-color:color-mix(in srgb,var(--mint) 45%,transparent)}
+.mg-lag{margin:10px 0 0;font-size:12px;line-height:1.5}
 .mg-reveal.bad{border-color:#6e4747}
 .mg-reveal strong{display:block;font-family:Manrope,sans-serif;font-size:15px;margin-bottom:8px}
 .mg-reveal.ok strong{color:var(--mint)}

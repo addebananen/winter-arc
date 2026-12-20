@@ -41,8 +41,9 @@ export function createSquadActions(d) {
     if (Q.isAlways(state(), habitId) && !Q.isShared(state(), day, habitId)) await setShare(habitId, day, true);
     // A short pause first, so the check-in animation is seen before the bar slides up over the list.
     // A level-up moment goes first: the bar waits until it is closed.
-    bar = {habitId, day, xpText}; const shown = bar;
-    const show = () => { if (bar !== shown) return; if (document.querySelector('.fx-level')) setTimeout(show, 400); else drawBar(); };
+    // It belongs to the page of the check-in: after a move to another page it is not shown.
+    bar = {habitId, day, xpText}; const shown = bar, page = d.where?.();
+    const show = () => { if (bar !== shown) return; if (d.where?.() !== page) { bar = null; return; } if (document.querySelector('.fx-level')) setTimeout(show, 400); else drawBar(); };
     setTimeout(show, 700); return true;
   }
   async function setShare(habitId, day, on) {
@@ -83,6 +84,8 @@ export function createSquadActions(d) {
     redrawStep(key, ui.photoStep(key, null, true));
     try {
       const blob = await d.preparePhoto(file), path = await d.storePhoto(blob, 'posts');
+      // The workout itself may still be on its way to the server; the picture is attached to its post there.
+      await d.saved?.();
       if (demo()) {
         const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
         const w = (kind === 'cardio' ? state().cardio?.sessions : state().strength?.sessions)?.find(x => x.id === id);

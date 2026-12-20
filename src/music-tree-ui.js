@@ -419,13 +419,17 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
     const g = openOverlay(); g.color = b.color; g.results = []; g.combo = 0; g.index = 0;
     let taps = [], start = 0, running = false, raf = 0, targets = [];
     const lat = () => (A.unlock()?.outputLatency || A.unlock()?.baseLatency || .02);
+    // The browser does not know about every delay (Bluetooth on an iPhone). Steady taps that all come equally
+    // late or early are taken as such a delay: the run is graded without it, and it is remembered for the next one.
+    const LAG = 'arc-music-lag', within = n => Math.max(-100, Math.min(400, Number.isFinite(n) ? n : 0));
+    let lag = 0; try { lag = within(Number(localStorage.getItem(LAG) || 0)); } catch {}
     function draw(result) {
       g.root.innerHTML = `<div class="mg-card" style="--c:${b.color}">${frame({title: esc(level.name), sub: `<span>${esc(node.name)}</span> · <span>nivå</span> ${level.n}`, color: b.color, combo: 0})}
       <div class="mg-body">
         <div class="mg-prompt"><span class="mg-ctx"><small>Tempo</small><b>${bpm}</b><span>bpm</span></span><h2>${esc(pat.name)}</h2><p class="muted">Ett takts inräkning, sedan fyra takter. Tryck på plattan på varje markerad ton.</p></div>
         <div class="mg-grid">${[0, 1, 2, 3].map(beat => `<span class="mg-beat"><small>${beat + 1}</small></span>`).join('')}${pat.hits.map(h => `<i class="mg-hit" style="left:${h / 4 * 100}%"></i>`).join('')}<span class="mg-head-line"></span></div>
         <button type="button" class="mg-pad" data-mg="pad" aria-label="Tryck i takt"><span class="mg-pad-ring"></span><b>${running ? 'TRYCK' : result ? Math.round(result.score * 100) + ' %' : 'REDO'}</b><small class="mg-pad-fb"></small></button>
-        ${result ? `<div class="mg-reveal ${result.score >= .8 ? 'ok' : 'bad'}"><div class="mg-facts"><span><small>Träffar</small><b>${result.hit}/${result.total}</b></span><span><small>Perfekta</small><b>${result.perfect}</b></span><span><small>Snittfel</small><b>${result.avg ?? '–'} ms</b></span><span><small>Extra tryck</small><b>${result.extra}</b></span></div></div>` : ''}
+        ${result ? `<div class="mg-reveal ${result.score >= .8 ? 'ok' : 'bad'}"><div class="mg-facts"><span><small>Träffar</small><b>${result.hit}/${result.total}</b></span><span><small>Perfekta</small><b>${result.perfect}</b></span><span><small>Snittfel</small><b>${result.avg ?? '–'} ms</b></span><span><small>Extra tryck</small><b>${result.extra}</b></span></div>${result.drift ? `<p class="muted mg-lag">${result.drift > 0 ? `Du tryckte jämnt, men ${result.drift} ms sent.` : `Du tryckte jämnt, men ${-result.drift} ms tidigt.`} Det ser ut som en fördröjning i ljudet, till exempel Bluetooth. Poängen är justerad för det.</p>` : ''}</div>` : ''}
         <div class="mg-row">${running ? '' : `<button type="button" class="btn ghost" data-mg="demo">${ic('note')}<span>Hör mönstret</span></button><button type="button" class="btn" data-mg="start">${ic('play')}<span>${result ? 'Försök igen' : 'Starta'}</span></button>`}${result && !running ? `<button type="button" class="btn mg-next" data-mg="done"><span>Se resultat</span>${ic('arrow')}</button>` : ''}</div>
       </div></div>`;
     }
@@ -449,7 +453,13 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
         beatEls.forEach((el, i) => el.classList.toggle('on', Math.floor(inBar) === i && pos >= 0));
         const pad = g.root.querySelector('.mg-pad b'); if (pad) pad.textContent = pos < 4 ? String(Math.max(1, Math.ceil(4 - pos))) : 'TRYCK';
         if (A.now() < end + .25) raf = requestAnimationFrame(tick);
-        else { running = false; const r = T.gradeTaps(taps, targets, spb * 1000); best = !best || r.score > best.score ? r : best; A.sfx(r.score >= .8 ? 'combo' : 'wrong'); draw(r); }
+        else {
+          running = false;
+          const drift = T.tapDrift(taps, targets, spb * 1000);
+          if (drift) { taps = taps.map(t => t - drift); lag = within(lag + drift); try { localStorage.setItem(LAG, String(lag)); } catch {} }
+          const r = {...T.gradeTaps(taps, targets, spb * 1000), drift};
+          best = !best || r.score > best.score ? r : best; A.sfx(r.score >= .8 ? 'combo' : 'wrong'); draw(r);
+        }
       };
       raf = requestAnimationFrame(tick); g.cleanup.push(() => cancelAnimationFrame(raf));
     }
@@ -458,7 +468,7 @@ export function createMusicTreeUI({state, commit, esc, toast, today, modal, clos
       const pad = e.target.closest('.mg-pad'); if (!pad || !running) return;
       e.preventDefault();
       if ((A.now() - start) / spb < 3.5) return; // count-in bar: listen first
-      const t = (A.now() - lat()) * 1000; taps.push(t);
+      const t = (A.now() - lat()) * 1000 - lag; taps.push(t);
       let d = Infinity; for (const x of targets) if (Math.abs(t - x) < Math.abs(d)) d = t - x;
       const fb = pad.querySelector('.mg-pad-fb'), win = Math.min(160, spb * 300);
       const label = Math.abs(d) <= win * .4 ? 'Perfekt' : Math.abs(d) <= win ? (d < 0 ? 'Tidig' : 'Sen') : 'Miss';

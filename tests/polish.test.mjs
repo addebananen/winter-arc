@@ -63,6 +63,7 @@ test('the summary compares each lift with the last time it was trained, also abo
     {id: 'b', date: '2026-01-08', exercises: [{id: 'bench', sets: [set(40, 8, 'warmup'), set(60, 14), set(60, 12)]}, {id: 'squat', sets: [set(82.5, 5)]}, {id: 'deadlift', sets: [set(100, 5)]}]},
   ]}};
   const rows = S.sinceLast(s, s.strength.sessions[1]);
-  assert.deepEqual(rows.map(r => [r.id, r.kg, r.reps, r.volume]), [['bench', 0, 2, 180], ['squat', 2.5, null, 13]]);
-  assert.deepEqual(S.sinceLast(s, s.strength.sessions[0]), [], 'nothing to compare with the first time');
+  assert.deepEqual(rows.filter(r => !r.first).map(r => [r.id, r.kg, r.reps, r.volume]), [['bench', 0, 2, 180], ['squat', 2.5, null, 13]]);
+  assert.deepEqual(rows.filter(r => r.first).map(r => [r.id, r.top.kg, r.top.reps]), [['deadlift', 100, 5]], 'a lift done for the first time is named, not left out');
+  assert.ok(S.sinceLast(s, s.strength.sessions[0]).every(r => r.first), 'nothing to compare with the first time');
 });
