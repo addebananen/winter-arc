@@ -55,3 +55,14 @@ test('English counts take the singular for a goal of one, and deadlines translat
   assert.equal(translate('Till 20 dec.', 'en'), 'Until 20 Dec');
   assert.equal(translate('Till 3 mars', 'en'), 'Until 3 March');
 });
+
+test('the summary compares each lift with the last time it was trained, also above 10 reps', () => {
+  const set = (kg, reps, type) => ({kg, reps, done: true, ...(type ? {type} : {})});
+  const s = {expedition: {start: '2026-01-01'}, strength: {sessions: [
+    {id: 'a', date: '2026-01-05', exercises: [{id: 'bench', sets: [set(40, 8, 'warmup'), set(60, 12), set(60, 11)]}, {id: 'squat', sets: [set(80, 5)]}]},
+    {id: 'b', date: '2026-01-08', exercises: [{id: 'bench', sets: [set(40, 8, 'warmup'), set(60, 14), set(60, 12)]}, {id: 'squat', sets: [set(82.5, 5)]}, {id: 'deadlift', sets: [set(100, 5)]}]},
+  ]}};
+  const rows = S.sinceLast(s, s.strength.sessions[1]);
+  assert.deepEqual(rows.map(r => [r.id, r.kg, r.reps, r.volume]), [['bench', 0, 2, 180], ['squat', 2.5, null, 13]]);
+  assert.deepEqual(S.sinceLast(s, s.strength.sessions[0]), [], 'nothing to compare with the first time');
+});

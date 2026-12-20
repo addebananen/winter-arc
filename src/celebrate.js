@@ -111,6 +111,8 @@ export function checkIn({id, late = false, done, more = false, step = 0, gain = 
     btn.classList.add('fx-pop'); btn.style.animationDelay = delay;
     if (row) { row.classList.add('fx-row-done'); row.style.animationDelay = delay; }
     const ring = document.createElement('i'); ring.className = 'fx-ring'; ring.setAttribute('aria-hidden', 'true'); ring.style.animationDelay = delay; btn.appendChild(ring);
+    // Gone when it has faded: left in place it made the page a few pixels wider than the screen.
+    ring.addEventListener('animationend', () => ring.remove()); setTimeout(() => ring.remove(), 1200);
     if (!floated) { floated = true; const label = gain > 0 ? `+${fmt(gain)} XP` : stat ? `+ ${stat}` : ''; if (label) floatText(btn, label, gain > 0 ? 'xp' : 'stat'); }
   }, 850);
 }
@@ -162,7 +164,8 @@ export function badge(name, text, tries = 0) {
 // opts: {from, to, art (new form markup), oldArt (previous form markup when the form changed),
 // form (form name), nextAt (level of the next form or null), name (character name)}
 let levelOpen = false;
-export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = null, name = ''}) {
+// `claim`: {label, run} adds a way straight to a reward that the new level opened.
+export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = null, name = '', claim = null}) {
   if (levelOpen || !(to > from)) return;
   levelOpen = true;
   const evolved = !!oldArt;
@@ -175,7 +178,8 @@ export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = nu
     <h2 id="fx-level-title"><small>Level</small> <b class="fx-level-num">${from}</b></h2>
     ${form ? `<p class="fx-level-form later">${esc(name ? name + ' · ' : '')}${esc(form)}</p>` : ''}
     <p class="fx-level-sub">${evolved ? 'Din karaktär har tagit nästa form. Allt du gjort syns nu.' : nextAt ? `Nästa form vid level ${nextAt}.` : 'Din karaktär växer med dig.'}</p>
-    <button class="btn full fx-level-go" type="button">Fortsätt</button></div>`;
+    ${claim ? `<button class="btn full fx-level-claim" type="button">${esc(claim.label)}</button>` : ''}
+    <button class="btn ${claim ? 'ghost' : ''} full fx-level-go" type="button">Fortsätt</button></div>`;
   document.body.appendChild(el);
   const num = el.querySelector('.fx-level-num'), go = el.querySelector('.fx-level-go');
   const delay = evolved ? 1100 : 380;
@@ -190,9 +194,10 @@ export function levelUp({from, to, art = '', oldArt = '', form = '', nextAt = nu
   };
   const key = e => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
   go.addEventListener('click', e => { e.stopPropagation(); close(); });
+  el.querySelector('.fx-level-claim')?.addEventListener('click', e => { e.stopPropagation(); if (!closable) return; close(); claim.run(); });
   el.addEventListener('click', e => { if (e.target === el || e.target.classList.contains('fx-level-rays')) close(); });
   document.addEventListener('keydown', key);
-  requestAnimationFrame(() => go.focus({preventScroll: true}));
+  requestAnimationFrame(() => (el.querySelector('.fx-level-claim') || go).focus({preventScroll: true}));
 }
 
 // Closes the level-up moment at once (its save was rolled back, so the level did not happen).
@@ -264,7 +269,7 @@ const STYLES = `
 .fx-level-form{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--mint)}
 .fx-level-form.later{opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease}.fx-level-form.later.shown{opacity:1;transform:none}
 .fx-level-sub{margin:8px auto 20px;max-width:280px;color:var(--muted);font-size:13px;line-height:1.6}
-.fx-level-go{min-height:48px}
+.fx-level-go{min-height:48px}.fx-level-claim{min-height:48px;margin-bottom:8px}
 .sp-sum-prs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 4px}
 .sp-sum-prs span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);font-size:12px;font-weight:600;animation:fx-rise .5s cubic-bezier(.2,1.2,.4,1) both}
 .sp-sum-prs svg{width:14px;height:14px}

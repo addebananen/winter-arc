@@ -22,7 +22,9 @@ export function createSquadActions(d) {
     root().innerHTML = ui.shareBar({name: h?.name || '', shared: Q.isShared(state(), bar.day, bar.habitId), always: Q.isAlways(state(), bar.habitId), xpText: bar.xpText, habitId: bar.habitId, day: bar.day});
     clearTimeout(barTimer); barTimer = setTimeout(hideBar, 9000);
     // After a few seconds it shrinks to one line so the next habits show; touching it keeps it full and open.
-    clearTimeout(slimTimer); slimTimer = setTimeout(() => document.querySelector('#sq-share-root .sq-share-bar')?.classList.add('compact'), 3500);
+    // On a short phone it starts as one line, or it would hide the next habit.
+    const slim = () => document.querySelector('#sq-share-root .sq-share-bar')?.classList.add('compact');
+    clearTimeout(slimTimer); if (window.innerHeight < 760) slim(); else slimTimer = setTimeout(slim, 3500);
     const r = root(); if (!r.dataset.hold) { r.dataset.hold = '1'; r.addEventListener('pointerdown', () => { clearTimeout(slimTimer); r.querySelector('.sq-share-bar')?.classList.remove('compact'); if (bar) { clearTimeout(barTimer); barTimer = setTimeout(hideBar, 9000); } }); }
   }
   function hideBar() {

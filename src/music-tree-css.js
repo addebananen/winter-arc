@@ -253,6 +253,7 @@ body.mg-open{overflow:hidden}
 .mg-meter-lvl{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--c);transition:height .08s}
 .mg-meter-band{position:absolute;left:0;right:0;height:2px;bottom:20%;background:var(--mint);z-index:1}
 .mg-status{text-align:center;font-size:12.5px;min-height:20px}
+.mg-more{text-align:right;font-size:11px;margin:4px 2px 0}
 .mg-status .mg-facts{justify-content:center}
 .mg-lung{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 60%,transparent),color-mix(in srgb,var(--c) 15%,transparent));display:grid;place-items:center;transform:scale(.8);transition:transform 1s ease-in-out}
 .mg-lung span{display:none}

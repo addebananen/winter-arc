@@ -101,4 +101,10 @@ export default {
  "Stjärntydare": "Star Reader",
  "Månens vise": "Sage of the Moon",
  "Kosmisk mästare": "Cosmic Master",
+ "Jämfört med förra gången": "Compared with last time",
+ "Samma toppset": "Same top set",
+ "volym": "volume",
+ "+{#} sek": "+{#} sec",
+ "−{#} sek": "−{#} sec",
+ "Svep halsen i sidled för högre band": "Swipe the neck sideways for higher frets",
 };

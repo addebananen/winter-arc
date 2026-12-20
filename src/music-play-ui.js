@@ -302,9 +302,9 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
     const g = openOverlay(); g.color = b.color; g.results = []; g.combo = 0; g.best = 0; g.index = 0;
     const ctl = instrument(g), strings = game.across ? [0, 1, 2, 3] : game.strings;
     const sub = `<span>${esc(node.name)}</span> · <span>nivå</span> ${level.n}`;
-    let phase = learn.length ? 'learn' : 'test', i = 0, clean = 0, missed = false, shown = false, said = '', lastHit = null, timer = 0;
+    let phase = learn.length ? 'learn' : 'test', i = 0, clean = 0, missed = false, shown = false, said = '', lastHit = null, timer = 0, octaveHints = 0;
     const list = () => phase === 'learn' ? learn : test, cur = () => list()[i];
-    const draw = () => {
+    const draw = (fresh = false) => {
       const c = cur(), keep = g.root.querySelector('.mg-board')?.scrollLeft || 0, marks = {};
       if (phase === 'learn') for (const x of learn) marks[x.s + ':' + x.f] = {cls: x === c ? 'now' : 'show', label: x.name};
       else { if (lastHit) marks[lastHit.s + ':' + lastHit.f] = {cls: 'right', label: lastHit.name}; if (shown) marks[c.s + ':' + c.f] = {cls: 'now', label: c.name}; }
@@ -313,16 +313,19 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           <h2><span>Spela</span> <b class="mg-big">${c.name}</b></h2><p class="muted">${stringName(c.s)}${phase === 'learn' ? ` · <span>band</span> ${c.f}` : ''}</p></div>
         ${game.seconds && phase === 'test' ? `<div class="mg-timer" style="--s:${game.seconds}s"><i></i></div>` : ''}
         ${fretboard({frets: [0, 12], strings, marks})}
+        <p class="mg-more muted" hidden><span>Svep halsen i sidled för högre band</span> →</p>
         <p class="mg-status muted">${said}</p>
         ${ctl.bar()}
         <div class="mg-sub-actions">${phase === 'learn' ? `<button type="button" class="chip" data-mg="skip">${ic('arrow')}<span>Hoppa över kartan</span></button>` : `<button type="button" class="chip" data-mg="peek">${ic('info')}<span>Visa</span></button>`}</div>`);
       const board = g.root.querySelector('.mg-board');
       if (board) {
         // With the map (or after Show) the target is scrolled into view. Without it the neck stays put, so scrolling gives nothing away.
-        if (phase === 'learn' || shown) { const el = board.querySelector('.m-now'); if (el) board.scrollLeft = Math.max(0, el.offsetLeft - board.clientWidth / 2); } else board.scrollLeft = keep;
+        // Each question starts at the nut, with a cue when the neck is wider than the screen.
+        if (phase === 'learn' || shown) { const el = board.querySelector('.m-now'); if (el) board.scrollLeft = Math.max(0, el.offsetLeft - board.clientWidth / 2); } else board.scrollLeft = fresh ? 0 : keep;
+        const more = g.root.querySelector('.mg-more'); if (more) more.hidden = board.scrollWidth - board.clientWidth < 8;
       }
     };
-    const begin = () => { missed = false; shown = false; timer = performance.now(); draw(); };
+    const begin = () => { missed = false; shown = false; octaveHints = 0; timer = performance.now(); draw(true); };
     const hit = () => {
       const c = cur();
       if (phase === 'test') {
@@ -341,11 +344,13 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
     // only gets a hint (phone mics often read bass an octave wrong), a tap counts as a miss.
     const miss = (midi, tapped = false) => {
       const same = T.pcOf(midi) === cur()?.pc;
+      // The mic heard the right note in the wrong octave twice in a row: that is the mic, not the player.
+      if (same && !tapped && ++octaveHints >= 2) { ctl.accepted(cur().pc); return hit(); }
       if (phase === 'test' && (tapped || !same)) missed = true;
       said = same ? (tapped ? '<span>Rätt ton, men på en annan sträng.</span>' : '<span>Rätt ton men fel oktav. Leta på strängen som visas.</span>') : `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
       const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     };
-    ctl.redraw = draw;
+    ctl.redraw = () => draw();
     const octave = m => { const c = cur(), t = c && T.fretMidi(c.s, c.f); return t == null || m === t || m === t + 12 || (m === t - 12 && m < 28); };
     ctl.handlers = {expect: () => cur()?.pc ?? null, octave, hit, miss};
     begin(); ctl.start();

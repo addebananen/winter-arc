@@ -2976,7 +2976,7 @@ export default {
  "0,5 XP per minut, högst 30 XP per dag.": "0.5 XP per minute, at most 30 XP per day.",
  "60 minuter ger full XP.": "60 minutes gives full XP.",
  "Ett pass per aktivitet och dag.": "One session per activity and day.",
- "Spara passet": "Save the session",
+ "Spara passet": "Save workout",
  "Passet är sparat.": "The session is saved.",
  "Loggning i efterhand aktiveras med databasuppdatering 033.": "Logging afterwards is activated with database update 033.",
  "Logga tiden du spelar, klättrar eller tränar.": "Log the time you play, climb or train.",

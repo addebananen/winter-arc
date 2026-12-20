@@ -134,6 +134,7 @@ export const SKILL_PATH_CSS = String.raw`
 .sp-sum-block ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .sp-sum-block li{display:flex;gap:8px;align-items:center;font-size:12px}
 .sp-sum-block li svg{width:16px;height:16px;color:var(--gold);flex-shrink:0}
+.sp-sum-last li{justify-content:space-between;align-items:baseline}.sp-last-name{min-width:0}.sp-last-name small{display:block;font-size:10.5px;margin-top:2px}.sp-last-diff{text-align:right;white-space:nowrap}.sp-last-diff b.up{color:var(--mint)}.sp-last-diff b.down{color:var(--muted)}.sp-last-diff small{display:block;font-size:10.5px;margin-top:2px}
 .sp-sum-unlock li{animation:sp-in .4s both}
 .sp-sum-unlock li:nth-child(2){animation-delay:.12s}.sp-sum-unlock li:nth-child(3){animation-delay:.24s}
 @keyframes sp-pop{from{transform:scale(.3);opacity:0}}

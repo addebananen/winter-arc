@@ -40,6 +40,7 @@ const patterns = {
     [/^(.+), alla mål klara$/, (m, day) => `${translate(day)}, all goals done`],
     [/^(.+): (förenklad )?rörelsedemonstration$/, (m, name, simple) => `${translate(name)}: ${simple ? 'simplified ' : ''}movement demo`],
     [/^nästa rank (.+)$/, (m, rank) => `next rank ${translate(rank)}`],
+    [/^(.+), set (\d+): (.+)$/, (m, name, n, rest) => `${translate(name)}, set ${n}: ${translate(rest)}`],
     [/^Måldatum (.+)$/, (m, day) => `Target date ${translate(day)}`],
     [/^Startnivå sparad: (.+)\.$/, (m, level) => `Starting level saved: ${translate(level)}.`],
     [/^Nästa pass senast (idag|imorgon|på [a-zåäö]+)\.$/, (m, when) => `Next workout by ${whenEn(when)}.`],
