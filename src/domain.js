@@ -12,6 +12,8 @@ export const categories = {
  faith: {name:'Tro', stat:'Faith', icon:'sun', color:'#ead398'},
  social: {name:'Socialt', stat:'Social', icon:'users', color:'#f3acc4'}
 };
+// Swedish display names for the stat keys (the keys stay English in saved data).
+export const statNames={Strength:'Styrka',Flexibility:'Rörlighet',Discipline:'Disciplin',Wisdom:'Visdom',Faith:'Tro',Social:'Socialt',Music:'Musik'};
 export const library = [
  ['Styrketräning','strength',1,'pass',40,'Efter jobbet tar jag på träningskläder.'],
  ['Promenad','health',30,'min',25,'Efter lunchen går jag ut.'],

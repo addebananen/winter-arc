@@ -16,7 +16,7 @@ export const themes = {
     map: c => cool(c) ? {...c, h: 248, s: Math.min(1, Math.max(c.s, 0.16) * 1.25)} : c},
   beyond: {name: 'Beyond Self', hint: 'Svart, snövitt och rött som appikonen', swatch: ['#0a0a0a', '#1a1a1a', '#ff4545'], bg: '#0a0a0a',
     map: c => cool(c) ? {...c, s: 0, l: c.l < 0.35 ? c.l * 0.72 : c.l} : c,
-    accent: '#ff4545'},
+    accent: '#ff4545', done: '#f4f1ec'},
 };
 
 const read = () => { try { return localStorage.getItem(STORE); } catch { return null; } };
@@ -88,6 +88,8 @@ export function themeCss(id = theme, doc = document) {
   }
   // Dark text on the red accent keeps buttons readable (white on red is too low contrast).
   if (t.accent) css += `:root{--mint:${t.accent}}.quick-link{color:var(--text)}.quick-link .i{color:var(--mint)}`;
+  // A red accent must not mark things as done: red reads as an error. Done gets its own colour.
+  if (t.done) css += `.habit-row.done .check-btn{background:${t.done};border-color:${t.done};color:#151515}.fx-level-form{color:${t.done}}`;
   return css;
 }
 
@@ -98,10 +100,25 @@ export function applyTheme(id = theme, doc = document) {
   let style = doc.getElementById('theme-style');
   const css = themeCss(id, doc);
   if (!css) { style?.remove(); } else {
-    if (!style) { style = doc.createElement('style'); style.id = 'theme-style'; doc.head.append(style); }
+    if (!style) { style = doc.createElement('style'); style.id = 'theme-style'; }
     style.textContent = css;
+    if (doc.head.lastElementChild !== style) doc.head.append(style);
   }
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', themes[id].bg);
+  watch(doc);
+}
+
+// Feature modules inject their own CSS when first shown (squad, music, celebrations). Recolour again
+// when that happens, and keep the theme sheet last so it wins over the newly added rules.
+let watching = false;
+function watch(doc) {
+  if (watching || typeof MutationObserver === 'undefined' || !doc.head) return;
+  watching = true; let queued = 0;
+  new MutationObserver(list => {
+    if (!themes[theme]?.map) return;
+    if (!list.some(m => [...m.addedNodes].some(n => n.nodeName === 'STYLE' && n.id !== 'theme-style'))) return;
+    clearTimeout(queued); queued = setTimeout(() => applyTheme(theme, doc), 0);
+  }).observe(doc.head, {childList: true});
 }
 
 export function setTheme(id) {

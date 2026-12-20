@@ -5,7 +5,7 @@ import * as Q from './squad-share.js';
 export function createSquadActions(d) {
   const {I, esc, button, ui} = d;
   const attached = new Map(); // event key → photo path, for this session's "photo added" state
-  let barTimer = null, bar = null;
+  let barTimer = null, bar = null, slimTimer = null;
   const state = () => d.getState();
   const demo = () => d.getMode() === 'demo';
   const posts = () => demo() ? d.demoPosts() : d.getSocial().posts;
@@ -21,9 +21,14 @@ export function createSquadActions(d) {
     const h = state().habits.find(x => x.id === bar.habitId);
     root().innerHTML = ui.shareBar({name: h?.name || '', shared: Q.isShared(state(), bar.day, bar.habitId), always: Q.isAlways(state(), bar.habitId), xpText: bar.xpText, habitId: bar.habitId, day: bar.day});
     clearTimeout(barTimer); barTimer = setTimeout(hideBar, 9000);
+    // After a few seconds it shrinks to one line so the next habits show; touching it keeps it full and open.
+    // On a short phone it starts as one line, or it would hide the next habit.
+    const slim = () => document.querySelector('#sq-share-root .sq-share-bar')?.classList.add('compact');
+    clearTimeout(slimTimer); if (window.innerHeight < 760) slim(); else slimTimer = setTimeout(slim, 3500);
+    const r = root(); if (!r.dataset.hold) { r.dataset.hold = '1'; r.addEventListener('pointerdown', () => { clearTimeout(slimTimer); r.querySelector('.sq-share-bar')?.classList.remove('compact'); if (bar) { clearTimeout(barTimer); barTimer = setTimeout(hideBar, 9000); } }); }
   }
   function hideBar() {
-    clearTimeout(barTimer); bar = null;
+    clearTimeout(barTimer); clearTimeout(slimTimer); bar = null;
     const el = document.querySelector('#sq-share-root .sq-share-bar');
     if (!el) return;
     el.classList.add('leaving'); setTimeout(() => { if (!bar) document.getElementById('sq-share-root')?.replaceChildren(); }, 260);
@@ -34,7 +39,12 @@ export function createSquadActions(d) {
     const e = state().history[day]?.entries?.[habitId];
     if (!e || !(e.value >= e.target)) { if (bar?.habitId === habitId) hideBar(); return false; }
     if (Q.isAlways(state(), habitId) && !Q.isShared(state(), day, habitId)) await setShare(habitId, day, true);
-    bar = {habitId, day, xpText}; drawBar(); return true;
+    // A short pause first, so the check-in animation is seen before the bar slides up over the list.
+    // A level-up moment goes first: the bar waits until it is closed.
+    // It belongs to the page of the check-in: after a move to another page it is not shown.
+    bar = {habitId, day, xpText}; const shown = bar, page = d.where?.();
+    const show = () => { if (bar !== shown) return; if (d.where?.() !== page) { bar = null; return; } if (document.querySelector('.fx-level')) setTimeout(show, 400); else drawBar(); };
+    setTimeout(show, 700); return true;
   }
   async function setShare(habitId, day, on) {
     await d.commit(s => Q.setShared(s, day, habitId, on));
@@ -74,6 +84,8 @@ export function createSquadActions(d) {
     redrawStep(key, ui.photoStep(key, null, true));
     try {
       const blob = await d.preparePhoto(file), path = await d.storePhoto(blob, 'posts');
+      // The workout itself may still be on its way to the server; the picture is attached to its post there.
+      await d.saved?.();
       if (demo()) {
         const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
         const w = (kind === 'cardio' ? state().cardio?.sessions : state().strength?.sessions)?.find(x => x.id === id);

@@ -9,7 +9,6 @@ const demoFriends = () => [
 
 // Demo profiles get a character each so the profile view is complete without an account.
 const demoKinds = {maya: 'striker', noah: 'scholar', elliot: 'monk'};
-const tiers = ['Vandrare', 'Frostvandrare', 'Norrskensväktare', 'Vinterlegend'];
 
 export function createFriendsUI({I, esc, button, avatar, character, landscape = () => '', D, F, getMode, cloud, modal, closeModal, toast, render}) {
   let list = null, code = '', loading = false, error = '', demo = null, shown = null;
@@ -28,7 +27,7 @@ export function createFriendsUI({I, esc, button, avatar, character, landscape = 
     return `<section class="card friend-card">
       <button class="friend-open" data-action="profile-of:${esc(f.user_id)}" aria-label="Visa profil för ${esc(f.display_name)}"><div class="friend-char" aria-hidden="true">${character(level, false, f.char_kind || 'ranger')}</div>
       <div class="friend-main"><strong>${esc(f.display_name)}</strong><small>${esc(F.rankInfo(Number(f.xp) || 0).name)} · LVL ${level}</small>
-        <div class="friend-stats"><span class="flame-badge ${f.trained_today ? 'lit' : ''} ${f.training_streak ? '' : 'out'}" title="Träningsstreak">${I('flame')}${f.training_streak || 0}</span><span class="pill">${f.streak || 0} dagars vanestreak</span>${f.trained_today ? '<span class="friend-today">Har tränat idag</span>' : ''}</div></div></button>
+        <div class="friend-stats"><span class="flame-badge ${f.trained_today ? 'lit' : ''} ${f.training_streak ? '' : 'out'}" title="Träningsstreak">${I('flame')}<span>Träning ${f.training_streak || 0} d</span></span><span class="pill">${f.streak || 0} dagars vanestreak</span>${f.trained_today ? '<span class="friend-today">Har tränat idag</span>' : ''}</div></div></button>
       ${button(I('close'), 'friend:ask-remove:' + f.friendship_id, 'icon-btn friend-remove', `aria-label="Ta bort ${esc(f.display_name)} som vän"`)}
     </section>`;
   }
@@ -134,7 +133,7 @@ export function createFriendsUI({I, esc, button, avatar, character, landscape = 
     const stat = (icon, value, label) => `<div class="mini-stat">${I(icon)}<strong>${value}</strong><span>${label}</span></div>`;
     modal(esc(name), `<div class="member-profile">
       <section class="member-banner">${landscape()}<div class="member-id">${avatar(name, 'large member-photo', p.photo || null)}
-        <div><span class="eyebrow">${esc(p.title || tiers[Math.min(3, Math.floor((l.level - 1) / 5))])}</span><h3>${esc(rank.name)} · LVL ${l.level}</h3>${relation ? `<small>${relation}</small>` : ''}${friendAction}</div></div></section>
+        <div><span class="eyebrow">${esc(p.title || F.formName(p.char_kind, l.level))}</span><h3>${esc(rank.name)} · LVL ${l.level}</h3>${relation ? `<small>${relation}</small>` : ''}${friendAction}</div></div></section>
       <section class="member-rank" style="--rank:${rank.color}">
         <div class="member-rank-head"><span class="rank-emblem">${I(rank.icon)}</span><div><span class="eyebrow">RANK</span><strong>${esc(rank.name)}</strong></div>
           <span class="member-total"><strong>${num(xp)}</strong><small>XP totalt</small></span></div>

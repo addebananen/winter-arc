@@ -59,6 +59,29 @@ test('the chord-tone question names the role of the note above the bass', () => 
   }
 });
 
+test('tension levels grade 9, 11 and 13 as themselves, never as the third or fifth', () => {
+  const R = T.rng(5), seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const q = T.chordToneQuestion(R, {chords: ['maj', 'min'], pool: ['1', '3', '5', '9', '11', '13']});
+    const bass = q.play.find(e => e.inst === 'bass').notes[0], top = q.play[q.play.length - 1].notes[0];
+    const iv = ((top - bass) % 12 + 12) % 12, want = {'1': [0], '3': [3, 4], '5': [7], '9': [2], '11': [5], '13': [9]}[q.answer];
+    assert.ok(want.includes(iv), `${q.prompt} ${q.answer} ${iv}`);
+    assert.ok(q.options.some(o => o.id === q.answer), 'the answer is one of the buttons');
+    seen.add(q.answer);
+  }
+  assert.deepEqual([...seen].sort(), ['1', '11', '13', '3', '5', '9']);
+});
+
+test('higher or lower shows the octave and the direction in the answer', () => {
+  const R = T.rng(3);
+  for (let i = 0; i < 40; i++) {
+    const q = T.compareQuestion(R, {mode: 'direction', gaps: [3, 7]});
+    const notes = q.facts.find(f => f[0] === 'Toner')[1];
+    assert.match(notes, q.answer === 'up' ? /↗/ : /↘/, notes);
+    assert.match(notes, /\d .* \S+\d$/, notes);
+  }
+});
+
 test('bass lines: rules grade the beats a teacher would mark', () => {
   const line = {key: 'C', root: T.parseNote('C2'), chords: ['I', 'vi', 'IV', 'V'].map(deg => { const d = T.diatonic(deg), r = T.transpose(T.parseNote('C2'), d.iv); return {deg, q: d.q, root: r, name: T.chordName(r, d.q)}; })};
   assert.equal(T.gradeBassLine(line, Array(16).fill('R'), 'root').score, 1);
@@ -89,6 +112,14 @@ test('rhythm taps are matched once per target, early and late both count within 
   const r = T.gradeTaps([10, 590, 1290, 1800, 1805], targets, beat);
   assert.equal(r.hit, 4); assert.equal(r.extra, 1); assert.ok(r.score < 1 && r.score > .8);
   assert.equal(T.gradeTaps([300, 900], targets, beat).hit, 0);
+  // steady taps that are all late by about the same amount read as a delay in the sound, not as bad timing
+  const beats = Array.from({length: 16}, (x, i) => 1000 + i * 600), late = beats.map((t, i) => t + 180 + (i % 3 - 1) * 12);
+  assert.ok(Math.abs(T.tapDrift(late, beats, 600) - 180) <= 12);
+  assert.ok(T.gradeTaps(late, beats, 600).score < .2, 'without the correction every tap is a miss');
+  assert.equal(T.gradeTaps(late.map(t => t - T.tapDrift(late, beats, 600)), beats, 600).hit, 16);
+  assert.equal(T.tapDrift(beats.map((t, i) => t + (i % 2 ? 140 : -120)), beats, 600), 0, 'uneven taps are not a delay');
+  assert.equal(T.tapDrift(beats.map(t => t + 10), beats, 600), 0, 'a few ms need no correction');
+  assert.equal(T.tapDrift(late.slice(0, 4), beats, 600), 0, 'too few taps to tell');
 });
 
 test('pitch detection finds a sung fundamental and folds octaves', () => {

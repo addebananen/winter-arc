@@ -35,7 +35,7 @@ export const SKILL_PATH_CSS = String.raw`
 .sp-plan-goal{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .btn.sp-start{margin-top:14px;min-height:48px;font-size:13px}
 .sp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.sp-actions .btn{margin-top:0;gap:6px;white-space:nowrap}
+.sp-actions .btn{margin-top:0;gap:6px;min-width:0;flex-wrap:wrap;text-align:center;line-height:1.25}
 .sp-actions .btn small{color:var(--muted);font-weight:600}
 .sp-actions .btn:only-child{grid-column:1/-1}
 .sp-rest{margin-top:14px}
@@ -100,6 +100,13 @@ export const SKILL_PATH_CSS = String.raw`
 .sp-goal-chip.complete svg{width:14px;height:14px}
 /* rest timer */
 .sp-timer{white-space:nowrap;position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:30px;background:#1d2a2c;border:1px solid #3a4c4c;box-shadow:0 12px 30px #0009;animation:sp-up .25s ease-out;max-width:calc(100vw - 32px)}
+.sp-timer-space{height:112px}
+/* The rest timer lives in the sticky workout bar, so it never covers the next set's fields. */
+.workout-clock{flex-wrap:wrap;background:#172526}
+.workout-clock .sp-timer{position:relative;left:auto;bottom:auto;transform:none;flex:1 0 100%;max-width:none;box-shadow:none;justify-content:flex-end;padding:6px 6px 8px 14px;background:#1f3032;animation:sp-drop .25s ease-out}
+.workout-clock .sp-timer .sp-timer-label{margin-right:auto}
+@keyframes sp-drop{from{opacity:0;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.workout-clock .sp-timer{animation:none}}
 .sp-timer.done{border-color:var(--gold);background:#2a2a1f}
 .sp-timer-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-weight:700}
 .sp-timer-time{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;min-width:48px}
@@ -127,6 +134,7 @@ export const SKILL_PATH_CSS = String.raw`
 .sp-sum-block ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .sp-sum-block li{display:flex;gap:8px;align-items:center;font-size:12px}
 .sp-sum-block li svg{width:16px;height:16px;color:var(--gold);flex-shrink:0}
+.sp-sum-last li{justify-content:space-between;align-items:baseline}.sp-last-name{min-width:0}.sp-last-name small{display:block;font-size:10.5px;margin-top:2px}.sp-last-diff{text-align:right;white-space:nowrap}.sp-last-diff b.up{color:var(--mint)}.sp-last-diff b.down{color:var(--muted)}.sp-last-diff small{display:block;font-size:10.5px;margin-top:2px}
 .sp-sum-unlock li{animation:sp-in .4s both}
 .sp-sum-unlock li:nth-child(2){animation-delay:.12s}.sp-sum-unlock li:nth-child(3){animation-delay:.24s}
 @keyframes sp-pop{from{transform:scale(.3);opacity:0}}

@@ -22,7 +22,7 @@ export const HOW = {
   walk: ['Först spelas fyra ackord och sedan en ton.', 'Efter en kort paus går tonen stegvis ner till hemtonen. Räkna tonerna på vägen: det är svaret.', 'Tio frågor. Åtta rätt klarar nivån.'],
   fret: ['Du får ett tonnamn. Hitta tonen på halsen.', 'Spela den på din bas eller gitarr så hör mikrofonen vilken ton det är. Du kan också trycka på greppbrädan på skärmen.', 'Tio toner. Åtta rätt klarar nivån.'],
   pattern: ['Först visas hela mönstret: var fingrarna sitter, vad tonerna heter och hur långt det är mellan dem. Titta, lyssna och spela efter i lugn takt.', 'Sedan döljs mönstret. Spela tonerna i ordning från grundtonen och uppåt.', 'Tre mönster på olika ställen på halsen. Varje fel ton eller titt på facit drar ner resultatet.'],
-  neck: ['Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.', 'Sedan utan karta: tonerna kommer i blandad ordning. Spela rätt ton på rätt sträng.', 'En fel ton, eller att trycka på Visa, räknas som en miss. Åtta av tio utan miss klarar nivån.'],
+  neck: ['Först med karta: tonerna visas på halsen. Spela dem i ordning och säg namnet högt.', 'Sedan utan karta: tonerna kommer i blandad ordning. Spela tonen på strängen som visas. Mikrofonen hör vilken ton det är, inte vilken sträng, så håll dig själv till strängen.', 'En fel ton, eller att trycka på Visa, räknas som en miss. Minst 80 % av tonerna utan miss klarar nivån.'],
   earbass: ['Pianot spelar fyra ackord. Du får bara veta tonarten.', 'Lyssna efter den lägsta tonen i varje ackord och nynna den. Spela sedan fyra toner, en per ackord. Mikrofonen lyssnar inte medan pianot spelar.', 'Efter fyra toner rättas försöket: grönt är rätt och rött är fel. Du har tre försök per ackordföljd och kan lyssna hur många gånger du vill.'],
   echo: ['Först spelas tonartens ackord, sedan en kort fras på basen. Du får veta tonarten.', 'Nynna frasen och spela den sedan på basen, ton för ton. Dämpa förra tonen när du spelar nästa, så hör mikrofonen tydligt. Den lyssnar inte medan appen spelar.', 'Efter sista tonen rättas försöket: grönt är rätt och rött är fel. Tre försök per fras, och du kan lyssna hur många gånger du vill, även långsammare.'],
   bassline: ['Du får fyra ackord och en regel för vilka toner som får användas.', 'Tryck på ett slag och välj en ton. Lyssna på din basgång med trummor och ackord.', 'Tryck på Rätta. Röda slag bryter mot regeln. Jämför med exemplet och försök igen.'],
@@ -42,14 +42,14 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
   function instrument(g) {
     if (g.ctl) return g.ctl;
     const tr = T.createNoteTracker();
-    let stop = null, starting = false, lastPc = null, pend = null, heard = null;
+    let stop = null, starting = false, lastPc = null, lastMidi = null, pend = null, heard = null, quietSince = null, lastT = null, muddy = 0;
     const ctl = g.ctl = {
       mode: pref.get(), handlers: null, redraw: null,
       // After a note is accepted, the same note still ringing must not count against the next one.
       accepted(pc) { lastPc = pc; pend = null; },
       bar() {
         const mic = ctl.mode === 'mic';
-        return `<div class="mg-input"><button type="button" class="chip ${mic ? 'active' : ''}" data-mg="input" aria-pressed="${mic}">${ic(mic ? 'mic' : 'tap')}<span>${mic ? 'Mikrofon på' : 'Tryck på skärmen'}</span></button>${mic ? '<span class="mg-live" aria-live="off"><small>Jag hör</small><b>–</b><i><u></u></i></span>' : ''}</div>`;
+        return `<div class="mg-input"><button type="button" class="chip ${mic ? 'active' : ''}" data-mg="input" aria-pressed="${mic}">${ic(mic ? 'mic' : 'tap')}<span>${mic ? 'Mikrofon på' : 'Tryck på skärmen'}</span></button>${mic ? '<span class="mg-live" aria-live="off"><small>Jag hör</small><b>–</b><i><u></u></i></span><span class="mg-deaf" role="status" hidden>Jag hör ingen ton. Håll telefonen närmare instrumentet, eller byt till Tryck på skärmen.</span>' : ''}</div>`;
       },
       async start() {
         if (stop || starting || ctl.mode !== 'mic') return;
@@ -68,6 +68,19 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       if (current() !== g) return;
       // While the app itself makes sound, hear nothing: the speaker is not the player.
       const ev = tr.push(f.t < A.busyUntil() ? {...f, freq: null, clarity: 0} : f), c = tr.candidate;
+      // Nothing heard for a while although a note is expected: say so, instead of waiting in silence.
+      const waiting = ctl.handlers?.expect?.() != null || !!ctl.handlers?.note;
+      if (!waiting || c != null || f.loud || f.t < A.busyUntil() || quietSince == null) quietSince = f.t;
+      // Sound without a clear note (several strings ringing, noise): a different hint.
+      const dt = lastT == null ? 0 : Math.min(.2, Math.max(0, f.t - lastT)); lastT = f.t;
+      // It drains while quiet, so scattered noise never adds up; a long silence hands over to the quiet hint.
+      if (!waiting || c != null) muddy = 0; else if (f.loud && f.t >= A.busyUntil()) muddy += dt; else muddy = Math.max(0, muddy - dt * 1.5);
+      const deaf = g.root.querySelector('.mg-deaf');
+      if (deaf) {
+        const kind = waiting && f.t - quietSince > 5 ? 'quiet' : muddy > 2.5 ? 'muddy' : '';
+        deaf.hidden = !kind;
+        if (kind && deaf.dataset.kind !== kind) { deaf.dataset.kind = kind; deaf.textContent = kind === 'muddy' ? 'Jag hör ljud men ingen tydlig ton. Spela en sträng i taget och dämpa de andra.' : 'Jag hör ingen ton. Håll telefonen närmare instrumentet, eller byt till Tryck på skärmen.'; }
+      }
       const live = g.root.querySelector('.mg-live');
       if (live) { live.querySelector('b').textContent = c != null ? T.pcName(c) : '–'; live.querySelector('u').style.transform = `scaleX(${f.level.toFixed(2)})`; live.classList.toggle('on', c != null); }
       const h = ctl.handlers; if (!h) return;
@@ -77,8 +90,9 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       const want = h.expect?.();
       if (want == null) { pend = null; return; }
       if (ev) {
-        if (ev.pc === want) { ctl.accepted(want); h.hit(ev); return; }
-        if (ev.pc !== lastPc) pend = {midi: ev.midi, t: f.t};
+        // A game can also ask for the right octave (the neck: the note at that fret, or an octave up on a guitar).
+        if (ev.pc === want && (!h.octave || h.octave(ev.midi))) { ctl.accepted(want); lastMidi = ev.midi; h.hit(ev); return; }
+        if (ev.pc !== lastPc || (ev.pc === want && ev.midi !== lastMidi)) pend = {midi: ev.midi, t: f.t};
       }
       // A wrong note has to hold a little longer than a right one before it counts: a brushed string is not an answer.
       if (pend) { if (c !== pend.midi) pend = null; else if (f.t - pend.t > .15) { const m = pend.midi; pend = null; h.miss?.(m); } }
@@ -91,15 +105,17 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
   // Resolves true when the player presses Start. Shown for levels that are not cleared yet.
   function intro(node, level) {
     const b = branchOf(node.branch), type = level.game.type, steps = HOW[level.game.walk ? 'walk' : level.game.mode === 'guided' ? 'guided' : type] || [], played = PLAYED.has(type);
+    // From the second level of a skill the game is already known: lead with what is new, keep the how-to one tap away.
+    const known = level.n > 1 && node.levels[level.n - 2]?.game.type === type && M.levelOf(S(), node.id) >= level.n - 1;
     return new Promise(resolve => {
       const g = openOverlay(); g.color = b.color; g.results = []; g.combo = 0;
       const draw = () => {
         const mic = pref.get() === 'mic';
         g.root.innerHTML = `<div class="mg-card" style="--c:${b.color}">${frame({title: esc(level.name), sub: `<span>${esc(node.name)}</span> · <span>nivå</span> ${level.n}`, color: b.color, combo: 0})}<div class="mg-body mg-intro">
-          <div class="mg-prompt"><span class="mg-step">Så funkar övningen</span><h2>${esc(level.goal)}</h2></div>
-          <ol class="mg-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+          <div class="mg-prompt"><span class="mg-step">${known ? 'Nytt på den här nivån' : 'Så funkar övningen'}</span><h2>${esc(level.goal)}</h2></div>
+          ${known ? `${level.tip ? `<p class="mg-tip">${esc(level.tip)}</p>` : ''}<details class="mg-more"><summary>Så funkar övningen</summary><ol class="mg-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : `<ol class="mg-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}
           ${played ? `<div class="mg-choose"><strong>Hur vill du spela?</strong><div class="mg-row"><button type="button" class="chip ${mic ? 'active' : ''}" data-mg="use:mic" aria-pressed="${mic}">${ic('mic')}<span>Med instrumentet</span></button><button type="button" class="chip ${mic ? '' : 'active'}" data-mg="use:tap" aria-pressed="${!mic}">${ic('tap')}<span>Tryck på skärmen</span></button></div><p class="muted">${mic ? 'Mikrofonen hör vilken ton du spelar på basen eller gitarren. Håll telefonen nära instrumentet eller förstärkaren.' : 'Du trycker på greppbrädan på skärmen i stället för att spela.'}</p></div>` : ''}
-          <div class="mg-theory"><strong>Bra att veta</strong><p>${esc(node.learn)}</p>${level.tip ? `<p class="mg-tip">${esc(level.tip)}</p>` : ''}</div>
+          ${known ? '' : `<div class="mg-theory"><strong>Bra att veta</strong><p>${esc(node.learn)}</p>${level.tip ? `<p class="mg-tip">${esc(level.tip)}</p>` : ''}</div>`}
           <div class="mg-row mg-stick"><button type="button" class="btn" data-mg="start">${ic('play')}<span>Starta</span></button></div>
         </div></div>`;
       };
@@ -148,10 +164,10 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           g.root.querySelector('.mg-after').innerHTML = `<div class="mg-reveal ${mistakes ? 'bad' : 'ok'}"><strong>${mistakes ? 'Klart' : 'Felfritt!'}</strong><div class="mg-facts"><span><small>Missar</small><b>${mistakes}</b></span><span class="wide"><small>Toner</small><b>${q.names.join(' ')}</b></span></div></div><button type="button" class="btn mg-next" data-mg="next"><span>Nästa</span>${ic('arrow')}</button>`;
         };
         const hit = () => {
-          marks[key(q.positions[idx])] = {cls: 'right', label: T.degreeLabel(q.labels[idx])}; idx++; said = ''; navigator.vibrate?.(10);
+          marks[key(q.positions[idx])] = {cls: 'right', label: T.degreeLabel(q.labels[idx])}; idx++; said = ''; A.buzz(10);
           draw(); if (idx === n) end();
         };
-        const miss = midi => { mistakes++; said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; navigator.vibrate?.([20, 40, 20]); const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } };
+        const miss = midi => { mistakes++; said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]); const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } };
         ctl.redraw = draw;
         ctl.handlers = {
           expect: () => phase === 'play' && idx < n ? T.pcOf(q.targets[idx]) : null, hit, miss,
@@ -213,7 +229,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           const board = g.root.querySelector('.mg-board'); if (board) board.scrollLeft = keep;
         };
         const end = ok => {
-          done = true; solved = ok; g._ok = ok && !hinted; said = ''; A.sfx(ok ? 'combo' : 'wrong'); navigator.vibrate?.(ok ? 12 : [20, 40, 20]);
+          done = true; solved = ok; g._ok = ok && !hinted; said = ''; A.sfx(ok ? 'combo' : 'wrong'); A.buzz(ok ? 12 : [20, 40, 20]);
           draw(); setTimeout(() => current() === g && !over && hear(q.answer), 800);
         };
         const check = () => {
@@ -224,12 +240,12 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           if (rows.length >= tries) return end(false);
           rows.push({notes: [], res: null});
           said = `<b>${right}</b> <span>av ${n} rätt.</span> <span>Lyssna igen och försök en gång till.</span>`;
-          A.sfx('wrong'); navigator.vibrate?.([20, 40, 20]); draw();
+          A.sfx('wrong'); A.buzz([20, 40, 20]); draw();
           setTimeout(() => current() === g && !over && !done && !rows[rows.length - 1].notes.length && hear(), 900);
         };
         const add = midi => {
           if (done || locked || over) return;
-          const row = rows[rows.length - 1]; row.notes.push(midi); said = ''; navigator.vibrate?.(8);
+          const row = rows[rows.length - 1]; row.notes.push(midi); said = ''; A.buzz(8);
           // A short pause before the attempt is judged, so the last note can still be undone.
           if (row.notes.length === n) { locked = true; timer = setTimeout(() => current() === g && !over && check(), 900); }
           draw();
@@ -286,9 +302,9 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
     const g = openOverlay(); g.color = b.color; g.results = []; g.combo = 0; g.best = 0; g.index = 0;
     const ctl = instrument(g), strings = game.across ? [0, 1, 2, 3] : game.strings;
     const sub = `<span>${esc(node.name)}</span> · <span>nivå</span> ${level.n}`;
-    let phase = learn.length ? 'learn' : 'test', i = 0, clean = 0, missed = false, shown = false, said = '', lastHit = null, timer = 0;
+    let phase = learn.length ? 'learn' : 'test', i = 0, clean = 0, missed = false, shown = false, said = '', lastHit = null, timer = 0, octaveHints = 0;
     const list = () => phase === 'learn' ? learn : test, cur = () => list()[i];
-    const draw = () => {
+    const draw = (fresh = false) => {
       const c = cur(), keep = g.root.querySelector('.mg-board')?.scrollLeft || 0, marks = {};
       if (phase === 'learn') for (const x of learn) marks[x.s + ':' + x.f] = {cls: x === c ? 'now' : 'show', label: x.name};
       else { if (lastHit) marks[lastHit.s + ':' + lastHit.f] = {cls: 'right', label: lastHit.name}; if (shown) marks[c.s + ':' + c.f] = {cls: 'now', label: c.name}; }
@@ -297,37 +313,46 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
           <h2><span>Spela</span> <b class="mg-big">${c.name}</b></h2><p class="muted">${stringName(c.s)}${phase === 'learn' ? ` · <span>band</span> ${c.f}` : ''}</p></div>
         ${game.seconds && phase === 'test' ? `<div class="mg-timer" style="--s:${game.seconds}s"><i></i></div>` : ''}
         ${fretboard({frets: [0, 12], strings, marks})}
+        <p class="mg-more muted" hidden><span>Svep halsen i sidled för högre band</span> →</p>
         <p class="mg-status muted">${said}</p>
         ${ctl.bar()}
         <div class="mg-sub-actions">${phase === 'learn' ? `<button type="button" class="chip" data-mg="skip">${ic('arrow')}<span>Hoppa över kartan</span></button>` : `<button type="button" class="chip" data-mg="peek">${ic('info')}<span>Visa</span></button>`}</div>`);
       const board = g.root.querySelector('.mg-board');
       if (board) {
         // With the map (or after Show) the target is scrolled into view. Without it the neck stays put, so scrolling gives nothing away.
-        if (phase === 'learn' || shown) { const el = board.querySelector('.m-now'); if (el) board.scrollLeft = Math.max(0, el.offsetLeft - board.clientWidth / 2); } else board.scrollLeft = keep;
+        // Each question starts at the nut, with a cue when the neck is wider than the screen.
+        if (phase === 'learn' || shown) { const el = board.querySelector('.m-now'); if (el) board.scrollLeft = Math.max(0, el.offsetLeft - board.clientWidth / 2); } else board.scrollLeft = fresh ? 0 : keep;
+        const more = g.root.querySelector('.mg-more'); if (more) more.hidden = board.scrollWidth - board.clientWidth < 8;
       }
     };
-    const begin = () => { missed = false; shown = false; timer = performance.now(); draw(); };
+    const begin = () => { missed = false; shown = false; octaveHints = 0; timer = performance.now(); draw(true); };
     const hit = () => {
       const c = cur();
       if (phase === 'test') {
         const slow = game.seconds && performance.now() - timer > game.seconds * 1000, ok = !missed && !slow;
         g.results.push(ok); if (ok) clean++; g.combo = ok ? g.combo + 1 : 0; g.best = Math.max(g.best, g.combo); g.index++;
         said = ok ? '' : slow && !missed ? '<span>Rätt ton, men för långsamt.</span>' : '';
-        navigator.vibrate?.(ok ? 10 : [20, 40, 20]);
-      } else { said = ''; navigator.vibrate?.(10); }
+        A.buzz(ok ? 10 : [20, 40, 20]);
+      } else { said = ''; A.buzz(10); }
       lastHit = c; i++;
       if (i < list().length) return begin();
       if (phase === 'learn') { phase = 'test'; i = 0; lastHit = null; said = '<span>Bra. Nu utan karta: tonerna kommer i blandad ordning.</span>'; return begin(); }
       g.on = null; ctl.handlers = null; ctl.end();
       finish({node, level, score: clean / test.length, color: b.color});
     };
-    const miss = midi => {
-      if (phase === 'test') missed = true;
-      said = `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; navigator.vibrate?.([20, 40, 20]);
+    // The right note in another octave: a tap on another string, or the mic hearing it an octave off. A mic reading
+    // only gets a hint (phone mics often read bass an octave wrong), a tap counts as a miss.
+    const miss = (midi, tapped = false) => {
+      const same = T.pcOf(midi) === cur()?.pc;
+      // The mic heard the right note in the wrong octave twice in a row: that is the mic, not the player.
+      if (same && !tapped && ++octaveHints >= 2) { ctl.accepted(cur().pc); return hit(); }
+      if (phase === 'test' && (tapped || !same)) missed = true;
+      said = same ? (tapped ? '<span>Rätt ton, men på en annan sträng.</span>' : '<span>Rätt ton men fel oktav. Leta på strängen som visas.</span>') : `<span>Det där var</span> <b>${T.pcName(midi)}</b>. <span>Sök vidare.</span>`; A.buzz([20, 40, 20]);
       const el = g.root.querySelector('.mg-status'); if (el) { el.innerHTML = said; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     };
-    ctl.redraw = draw;
-    ctl.handlers = {expect: () => cur()?.pc ?? null, hit, miss};
+    ctl.redraw = () => draw();
+    const octave = m => { const c = cur(), t = c && T.fretMidi(c.s, c.f); return t == null || m === t || m === t + 12 || (m === t - 12 && m < 28); };
+    ctl.handlers = {expect: () => cur()?.pc ?? null, octave, hit, miss};
     begin(); ctl.start();
     g.on = (cmd, el) => {
       if (cmd === 'close') return closeGame();
@@ -338,7 +363,7 @@ export function createPlay({ic, esc, toast, S, current, runRound, setScreen, fre
       const [, s, f] = cmd.split(':').map(Number), midi = T.fretMidi(s, f), c = cur();
       A.note(midi, .6, 'bass');
       if (s === c.s && T.pcOf(midi) === c.pc) { ctl.accepted(c.pc); hit(); }
-      else { miss(midi); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake', 'miss'); setTimeout(() => el.classList.remove('miss'), 500); }
+      else { miss(midi, true); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake', 'miss'); setTimeout(() => el.classList.remove('miss'), 500); }
     };
   }
 

@@ -3,10 +3,14 @@
 import music from './i18n-music-en.js';
 import skillPaths from './i18n-skill-paths-en.js';
 import squad from './i18n-squad-en.js';
+import polish from './i18n-polish-en.js';
+import server from './i18n-server-en.js';
 export default {
  ...music,
  ...skillPaths,
  ...squad,
+ ...polish,
+ ...server,
  "· Demosquad": "· Demo squad",
  "”Det är de små sakerna, upprepade, som gör dig till den du vill vara.”": "\"It's the small things, repeated, that make you who you want to be.\"",
  "”Du stiger inte till nivån av dina mål.": "\"You do not rise to the level of your goals.",
@@ -230,8 +234,8 @@ export default {
  "Balansen kommer från fingrar och handleder.": "Balance comes from the fingers and wrists.",
  "Balansera kort och gå tillbaka.": "Balance briefly and come back.",
  "Bananform.": "Banana shape.",
- "Bandpass": "Band pass",
- "Bandpass ·": "Band pass ·",
+ "Bandpass": "Band workout",
+ "Bandpass ·": "Band workout ·",
  "Bara fingertopparna i golvet.": "Only the fingertips on the floor.",
  "BARA FÖR DIG": "JUST FOR YOU",
  "Bedöm tonträff, lätthet och uttryck separat; be gärna en lärare om återkoppling.": "Judge pitch, ease and expression separately; ask a teacher for feedback if you can.",
@@ -2974,7 +2978,7 @@ export default {
  "0,5 XP per minut, högst 30 XP per dag.": "0.5 XP per minute, at most 30 XP per day.",
  "60 minuter ger full XP.": "60 minutes gives full XP.",
  "Ett pass per aktivitet och dag.": "One session per activity and day.",
- "Spara passet": "Save the session",
+ "Spara passet": "Save workout",
  "Passet är sparat.": "The session is saved.",
  "Loggning i efterhand aktiveras med databasuppdatering 033.": "Logging afterwards is activated with database update 033.",
  "Logga tiden du spelar, klättrar eller tränar.": "Log the time you play, climb or train.",
