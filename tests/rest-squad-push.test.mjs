@@ -108,6 +108,17 @@ test('rest and squad push notifications (041)',async t=>{
    await db.query('select public.save_arc_state_v3($1::jsonb,$2)',[JSON.stringify(st),r1.revision??r1]);
    await db.exec('reset role');assert.equal((await db.query("select payload->'habits'->-1->>'remind' x from public.user_states where user_id=$1",[c])).rows[0].x,'07:30');
   });
+  await t.test('a nudge (042) reaches a squad mate once a day, never yourself or strangers',async()=>{
+   await db.exec('reset role');await db.query('update public.push_subscriptions set squad=true');await due();
+   await as(a);assert.equal((await db.query('select public.nudge_member($1) ok',[b])).rows[0].ok,true);
+   const rows=await due();assert.equal(rows.length,1);assert.equal(rows[0].title,'Adrian is cheering you on 👋');assert.equal(rows[0].url,'./#training');
+   await as(a);await assert.rejects(db.query('select public.nudge_member($1)',[b]),/redan peppat/);
+   await assert.rejects(db.query('select public.nudge_member($1)',[a]),/någon annan/);
+   assert.equal((await db.query('select public.nudge_member($1) ok',[c])).rows[0].ok,false,'Noah has no notifications on');
+   await db.exec('reset role');await db.query("insert into auth.users(id) values('44444444-4444-4444-8444-444444444444')");
+   await as(a);await assert.rejects(db.query("select public.nudge_member('44444444-4444-4444-8444-444444444444')"),/samma squad/);
+   await assert.rejects(db.query('select * from public.squad_nudges'),/permission/);
+  });
   await t.test('only the owner and the Edge Function touch the outbox',async()=>{
    await as(b);await assert.rejects(db.query('select * from public.push_outbox'),/permission/);await assert.rejects(db.query('select public.arc_push_rest_due()'),/permission/);
    await db.exec('reset role');await db.query('select public.arc_push_rest_due()');
