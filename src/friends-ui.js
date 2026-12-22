@@ -10,7 +10,7 @@ const demoFriends = () => [
 // Demo profiles get a character each so the profile view is complete without an account.
 const demoKinds = {maya: 'striker', noah: 'scholar', elliot: 'monk'};
 
-export function createFriendsUI({I, esc, button, avatar, character, landscape = () => '', D, F, getMode, cloud, modal, closeModal, toast, render}) {
+export function createFriendsUI({I, esc, button, avatar, character, landscape = () => '', D, F, getMode, cloud, modal, closeModal, toast, render, selfId = () => null}) {
   let list = null, code = '', loading = false, error = '', demo = null, shown = null;
 
   async function load() {
@@ -129,11 +129,13 @@ export function createFriendsUI({I, esc, button, avatar, character, landscape = 
       : fr?.relation === 'incoming' ? button(I('check') + ' Godkänn vänförfrågan', 'friend:accept:' + fr.friendship_id, 'btn member-friend')
       : fr?.relation === 'outgoing' ? `<span class="pill member-friend">${I('clock')} Vänförfrågan skickad</span>`
       : known ? button(I('plus') + ' Lägg till som vän', 'friend:add-member:' + userId, 'btn member-friend') : '';
+    // A squad mate who has not trained today can get a nudge (supabase/042).
+    const nudge = known && !known.trained_today && userId !== selfId?.() ? button('👋 Peppa till ett pass', 'nudge:' + userId, 'btn secondary member-friend') : '';
     const pct = n => Math.round(Math.max(0, Math.min(1, n)) * 100);
     const stat = (icon, value, label) => `<div class="mini-stat">${I(icon)}<strong>${value}</strong><span>${label}</span></div>`;
     modal(esc(name), `<div class="member-profile">
       <section class="member-banner">${landscape()}<div class="member-id">${avatar(name, 'large member-photo', p.photo || null)}
-        <div><span class="eyebrow">${esc(p.title || F.formName(p.char_kind, l.level))}</span><h3>${esc(rank.name)} · LVL ${l.level}</h3>${relation ? `<small>${relation}</small>` : ''}${friendAction}</div></div></section>
+        <div><span class="eyebrow">${esc(p.title || F.formName(p.char_kind, l.level))}</span><h3>${esc(rank.name)} · LVL ${l.level}</h3>${relation ? `<small>${relation}</small>` : ''}${friendAction}${nudge}</div></div></section>
       <section class="member-rank" style="--rank:${rank.color}">
         <div class="member-rank-head"><span class="rank-emblem">${I(rank.icon)}</span><div><span class="eyebrow">RANK</span><strong>${esc(rank.name)}</strong></div>
           <span class="member-total"><strong>${num(xp)}</strong><small>XP totalt</small></span></div>
