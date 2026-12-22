@@ -40,7 +40,8 @@ export const MIGRATIONS=[
  '037_reaction_push',
  '038_finish_overnight_workout',
  '039_machine_row',
- '040_delete_account'
+ '040_delete_account',
+ '041_rest_and_squad_push'
 ];
 
 // Migrations the database is missing, or null while unknown (offline, or 028 not installed yet).
