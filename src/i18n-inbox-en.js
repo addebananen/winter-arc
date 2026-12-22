@@ -63,6 +63,7 @@ export default {
  "Påminnelse kl {#}:{#}.": "Reminder at {#}:{#}.",
  "Påminnelsen är borttagen.": "Reminder removed.",
  "Påminnelsen kunde inte sparas.": "The reminder could not be saved.",
+ "Du är offline. Du ser det som senast sparades på den här telefonen.": "You're offline. You're seeing what was last saved on this phone.",
  // Habit units on their own (the counter in a habit's sheet).
  "pass": "workout",
  "sidor": "pages",
