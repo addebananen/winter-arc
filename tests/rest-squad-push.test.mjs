@@ -65,6 +65,49 @@ test('rest and squad push notifications (041)',async t=>{
    assert.equal((await due()).length,0);
    await as(b);await db.query('select public.schedule_rest_push(60)');await backdate(1);assert.equal((await due()).length,1);
   });
+  await t.test('the Sunday recap counts the week once, at the reminder hour, in your language',async()=>{
+   await db.exec('reset role');
+   const st=(await db.query('select payload from public.user_states where user_id=$1',[a])).rows[0].payload;
+   st.timezone='Europe/Stockholm';st.strength={...(st.strength||{}),sessions:[{id:'w1',date:'2026-12-20',finishedAt:1},{id:'w2',date:'2026-12-16',finishedAt:1},{id:'w3',date:'2026-12-10',finishedAt:1}]};st.cardio={...(st.cardio||{}),sessions:[{id:'c1',date:'2026-12-18'}]};
+   await db.query('update public.user_states set payload=$2 where user_id=$1',[a,JSON.stringify(st)]);
+   await db.query("update public.push_subscriptions set weekly=false where user_id<>$1",[a]);
+   assert.equal((await db.query("select public.arc_queue_weekly('2026-12-20T12:00:00Z') n")).rows[0].n,0,'Sunday, but before the reminder hour');
+   assert.equal((await db.query("select public.arc_queue_weekly('2026-12-19T19:00:00Z') n")).rows[0].n,0,'not on a Saturday');
+   assert.equal((await db.query("select public.arc_queue_weekly('2026-12-20T18:30:00Z') n")).rows[0].n,1);
+   assert.equal((await db.query("select public.arc_queue_weekly('2026-12-20T19:30:00Z') n")).rows[0].n,0,'once a week');
+   const rows=await due();assert.equal(rows.length,1);assert.equal(rows[0].title,'Din vecka ✨');assert.equal(rows[0].body,'3 pass och 0 perfekta dagar. Ny vecka, nya steg imorgon.');assert.equal(rows[0].url,'./#journey');
+   await as(a);await db.query('select public.set_push_weekly(false)');await db.exec('reset role');
+   assert.equal((await db.query("select public.arc_queue_weekly('2026-12-27T19:00:00Z') n")).rows[0].n,0,'switched off');
+  });
+  await t.test('a habit reminder comes at its time, on its days, only while the habit is not done',async()=>{
+   await db.exec('reset role');await db.query("update public.push_subscriptions set reactions=true,squad=true,weekly=true");
+   // Written straight to the table: the save rules (no backdated habits) are tested elsewhere, and a
+   // habit's extra "remind" fields pass them (next test).
+   const st=(await db.query('select payload from public.user_states where user_id=$1',[a])).rows[0].payload;
+   const h=D.makeHabit(D.library.find(x=>x[0]==='Läs en bok')||D.library[0],'2026-12-01');h.remind='21:00';h.remindText='Read a book';h.days=[1,2,3,4,5];
+   st.habits.push(h);
+   await db.query('update public.user_states set payload=$2 where user_id=$1',[a,JSON.stringify(st)]);
+   const q=async t=>(await db.query('select public.arc_queue_habit_reminders($1) n',[t])).rows[0].n;
+   assert.equal(await q('2026-12-22T19:59:00Z'),0,'20:59 in Stockholm is too early');
+   assert.equal(await q('2026-12-22T20:00:00Z'),1,'21:00 on a Tuesday');
+   assert.equal(await q('2026-12-22T20:05:00Z'),0,'once a day');
+   assert.equal(await q('2026-12-27T20:00:00Z'),0,'not on a Sunday, which is not one of its days');
+   assert.equal(await q('2026-12-23T20:30:00Z'),0,'more than ten minutes late is skipped');
+   const rows=await due();assert.equal(rows.length,1);assert.equal(rows[0].title,'Read a book');assert.equal(rows[0].body,'Dags för dagens steg. Tryck för att bocka av.');assert.equal(rows[0].url,'./#today');
+   const done=(await db.query('select payload from public.user_states where user_id=$1',[a])).rows[0].payload;
+   done.history['2026-12-24']={entries:{[h.id]:{value:h.target,target:h.target}}};
+   await db.query('update public.user_states set payload=$2 where user_id=$1',[a,JSON.stringify(done)]);
+   assert.equal(await q('2026-12-24T20:00:00Z'),0,'already done today');
+  });
+  await t.test('the save rules accept a reminder on a habit',async()=>{
+   await as(c);
+   const row=(await db.query('select payload,revision from public.user_states where user_id=$1',[c])).rows[0],st=row.payload;
+   const h=D.makeHabit(D.library[0],D.dateKey(new Date(),st.timezone));st.habits.push(h);
+   const r1=(await db.query('select public.save_arc_state_v3($1::jsonb,$2) r',[JSON.stringify(st),row.revision])).rows[0].r;
+   st.habits.at(-1).remind='07:30';st.habits.at(-1).remindText='Morning';
+   await db.query('select public.save_arc_state_v3($1::jsonb,$2)',[JSON.stringify(st),r1.revision??r1]);
+   await db.exec('reset role');assert.equal((await db.query("select payload->'habits'->-1->>'remind' x from public.user_states where user_id=$1",[c])).rows[0].x,'07:30');
+  });
   await t.test('only the owner and the Edge Function touch the outbox',async()=>{
    await as(b);await assert.rejects(db.query('select * from public.push_outbox'),/permission/);await assert.rejects(db.query('select public.arc_push_rest_due()'),/permission/);
    await db.exec('reset role');await db.query('select public.arc_push_rest_due()');

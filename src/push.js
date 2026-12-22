@@ -8,7 +8,7 @@ import {activities} from './cardio.js';
 import {realElapsed} from './strength.js';
 
 const PREF = 'arc-push', HOURS = [18, 19, 20, 21], TAG = 'active-workout';
-const readPref = () => { try { return {on: false, hour: 19, workout: true, reactions: true, rest: true, squad: true, ...JSON.parse(localStorage.getItem(PREF) || '{}')}; } catch { return {on: false, hour: 19, workout: true, reactions: true, rest: true, squad: true}; } };
+const readPref = () => { try { return {on: false, hour: 19, workout: true, reactions: true, rest: true, squad: true, weekly: true, ...JSON.parse(localStorage.getItem(PREF) || '{}')}; } catch { return {on: false, hour: 19, workout: true, reactions: true, rest: true, squad: true, weekly: true}; } };
 const writePref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch { /* private mode: the choice lasts this session */ } };
 const keyBytes = b64 => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
 const clock = ms => new Date(ms).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'sv-SE', {hour: '2-digit', minute: '2-digit'});
@@ -57,6 +57,7 @@ export function createPush({getState, getMode, cloud, button, toast, I, standalo
       ${pair('När vilan mellan set är slut', 'rest')}
       ${pair('När någon i squadet har tränat', 'squad')}
       ${pair('När någon reagerar på mina inlägg', 'reactions')}
+      ${pair('Veckosammanfattning på söndagar', 'weekly')}
       ${pair('Pågående pass på låsskärmen', 'workout')}
       <div class="push-actions">${button(I('bell') + ' Skicka en testnotis', 'push:test', 'btn secondary', busy ? 'disabled' : '')}${button('Stäng av alla', 'push:off', 'btn ghost', busy ? 'disabled' : '')}</div>` : ''}`;
   }
@@ -108,6 +109,9 @@ export function createPush({getState, getMode, cloud, button, toast, I, standalo
       } else if (cmd === 'squad') {
         pref = {...pref, squad: arg === '1'}; await cloud.pushSquad(pref.squad); writePref(pref);
         toast(pref.squad ? 'Du får en notis när någon i squadet har tränat.' : 'Inga notiser när squadet tränar.');
+      } else if (cmd === 'weekly') {
+        pref = {...pref, weekly: arg === '1'}; await cloud.pushWeekly(pref.weekly); writePref(pref);
+        toast(pref.weekly ? 'Du får en kort sammanfattning av veckan varje söndag.' : 'Ingen veckosammanfattning.');
       } else if (cmd === 'rest') {
         pref = {...pref, rest: arg === '1'}; writePref(pref);
         if (!pref.rest) await cloud.scheduleRestPush(0).catch(() => {});
@@ -125,7 +129,7 @@ export function createPush({getState, getMode, cloud, button, toast, I, standalo
         if (!pref.workout) clearWorkout();
       }
     } catch (e) {
-      toast(/set_push_reactions/i.test(e?.message || '') ? 'Notiser för reaktioner aktiveras med databasuppdatering 037.' : /set_push_squad/i.test(e?.message || '') ? 'Notiser när squadet tränar aktiveras med databasuppdatering 041.' : /push_subscription|schema cache|does not exist/i.test(e?.message || '') ? 'Notiser aktiveras med databasuppdatering 029.' : e?.message || 'Notiserna kunde inte ändras.');
+      toast(/set_push_reactions/i.test(e?.message || '') ? 'Notiser för reaktioner aktiveras med databasuppdatering 037.' : /set_push_(squad|weekly)/i.test(e?.message || '') ? 'De nya notiserna aktiveras med databasuppdatering 041.' : /push_subscription|schema cache|does not exist/i.test(e?.message || '') ? 'Notiser aktiveras med databasuppdatering 029.' : e?.message || 'Notiserna kunde inte ändras.');
     } finally { busy = false; await refresh(); }
   }
 
@@ -165,5 +169,5 @@ export function createPush({getState, getMode, cloud, button, toast, I, standalo
   window.addEventListener('arc-rest', e => rest(e.detail || 0));
 
   refresh();
-  return {settingsHTML, askHTML, tipHTML, action, clearWorkout};
+  return {settingsHTML, askHTML, tipHTML, action, clearWorkout, isOn: () => status === 'on'};
 }

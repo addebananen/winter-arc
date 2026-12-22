@@ -41,16 +41,18 @@ Byter man VAPID-nycklar måste alla slå på notiserna igen.
 
 Under Inställningar → Notiser kan reaktionsnotiser slås av (`set_push_reactions`). Efter att 037 är körd behöver `push-reminders` deployas om, eftersom den nu även läser `push_outbox_due()`.
 
-## Vilotimer och squadträning (041)
+## Vilotimer, squadträning, veckosammanfattning och vanepåminnelser (041)
 
 `supabase/041_rest_and_squad_push.sql` lägger till två notiser som går genom samma `push_outbox` och Edge Function (ingen ändring i funktionen behövs):
 
 - **Vilan är slut**: iPhone fryser en webbapps timers när den inte syns, så en vilotimer som tar slut med låst skärm hördes aldrig. När en vila startar bokar appen en notis med `schedule_rest_push(sekunder)`. Är appen fortfarande öppen strax innan vilan tar slut avbokas den (`cancel_rest_push()`) och appen ringer själv. Högst en väntande vilonotis per person; notiser som blivit mer än två minuter sena slängs. Ett pg_cron-jobb (`push-rest`, var 5:e sekund) väcker Edge Function bara när en vilonotis är due (`arc_push_rest_due()`).
 - **Någon i squadet har tränat**: när ett automatiskt "… klart"-inlägg skapas får de andra i squadet "Maya har tränat 💪", högst en per person och dag. Slås av med `set_push_squad(false)`.
+- **Veckosammanfattning**: på söndagar vid vald påminnelsetid, "Din vecka ✨ · 3 pass och 5 perfekta dagar". Köas av pg_cron-jobbet `push-weekly` (minut 2 varje timme, `arc_queue_weekly()`), högst en per person och vecka. Slås av med `set_push_weekly(false)`.
+- **Vanepåminnelser**: i en vanas ark väljer man en tid ("remind": "21:00" på vanan, plus "remindText" med namnet på det språk den sattes). pg_cron-jobbet `push-habits` (varje minut, `arc_queue_habit_reminders()`) skickar namnet som notis de dagar vanan gäller, om den inte redan är klar. Högst en per vana och dag; mer än tio minuter sena hoppas över.
 
 Under Inställningar → Ljud och notiser kan varje sort slås av och på, och "Skicka en testnotis" visar en notis direkt på enheten.
 
-Aktivera: kör `041_rest_and_squad_push.sql` i SQL Editor. Den schemalägger själv cron-jobbet om pg_cron finns (kräver pg_cron 1.5+, vilket Supabase har).
+Aktivera: kör `041_rest_and_squad_push.sql` i SQL Editor. Den schemalägger själv cron-jobben (`push-rest`, `push-weekly`, `push-habits`) om pg_cron finns (kräver pg_cron 1.5+, vilket Supabase har).
 
 ## Notiscentret i appen
 
