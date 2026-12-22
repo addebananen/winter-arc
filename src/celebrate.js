@@ -85,6 +85,13 @@ function countUp(prev, same) {
 export function edges() {
   for (const el of document.querySelectorAll('.sk-map-wrap,.tabs,.chips,.fitness-tabs,.char-forms-row')) {
     const update = () => { const max = el.scrollWidth - el.clientWidth; el.classList.toggle('fade-l', el.scrollLeft > 4); el.classList.toggle('fade-r', max > 4 && el.scrollLeft < max - 4); };
+    // A freshly drawn row keeps its chosen tab or chip in view (the last tabs used to sit cut off at the edge).
+    const on = el.scrollWidth > el.clientWidth && el.querySelector('.active,[aria-selected="true"]'), id = on ? on.dataset.action || on.textContent : '';
+    if (on && el.dataset.shown !== id) {
+      el.dataset.shown = id;
+      const reveal = () => { const r = on.getBoundingClientRect(), b = el.getBoundingClientRect(); if (r.right > b.right - 24 || r.left < b.left) el.scrollLeft += (r.left - b.left) - (b.width - r.width) / 2; };
+      reveal(); setTimeout(reveal, 90); // again once the translated (often longer) labels are in place
+    }
     update();
     if (!el.dataset.fades) { el.dataset.fades = '1'; el.addEventListener('scroll', update, {passive: true}); }
   }

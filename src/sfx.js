@@ -169,6 +169,15 @@ export const voices = {
     tone(o, t, {f: 988, peak: .08, decay: .07, partials: [[1, 1], [2, .2]], send: .1});
     tone(o, t + .075, {f: 1319, peak: .1, decay: .38, partials: [[1, 1], [2, .2]], send: .3});
   },
+  // Something new in the notification centre (a squad mate cheered, someone trained): a soft rising
+  // two-note chime, quieter than a check-in so it never competes with what you are doing.
+  notify(o, t) { bell(o, t, stepNote(8), .06, .7, .45); bell(o, t + .09, stepNote(10), .075, 1, .5); },
+  // Moving between tabs and pages: a barely-there wooden tick, like a native segmented control.
+  tap(o, t) { tone(o, t, {f: 1760, peak: .05, decay: .028, partials: [[1, 1], [2.4, .25]], send: 0}); hiss(o, t, {dur: .01, f: 5200, q: .8, peak: .03}); },
+  // A switch or choice flipped (on/off, theme, language): a small two-step click.
+  toggle(o, t, {on = true} = {}) { tone(o, t, {f: on ? 1240 : 990, peak: .07, decay: .035, partials: [[1, 1], [2, .2]], send: 0}); tone(o, t + .045, {f: on ? 1660 : 830, peak: .06, decay: .05, partials: [[1, 1], [2, .2]], send: .05}); },
+  // Something sent to the squad (a post, a photo, a friend request): a short rising air whoosh into a soft ping.
+  send(o, t) { hiss(o, t, {dur: .16, type: 'bandpass', f: 900, to: 4200, q: 1.1, peak: .05, attack: .05, send: .25}); bell(o, t + .12, stepNote(9), .07, .6, .4); },
   // A reaction on a post: a bubbly blip.
   react(o, t) { tone(o, t, {f: 640, peak: .28, decay: .08, glideFrom: 1.45, glideTime: .06, partials: [[1, 1], [2, .1]], send: .15}); },
   // Music games: right and wrong answers. High and airy or low and unpitched, so they never pull the

@@ -40,3 +40,20 @@ Byter man VAPID-nycklar måste alla slå på notiserna igen.
 `supabase/037_reaction_push.sql` lägger en notis i `push_outbox` när någon i squadet reagerar på ditt inlägg, med emoji eller med en egen bild. Varje person och reaktion ger högst en notis per inlägg, och ditt eget tryck ger ingen. Triggern väcker Edge Function `push-reminders` direkt via pg_net med kroppen `{"only":"outbox"}`, så notisen kommer inom några sekunder. Timkörningen skickar också det som eventuellt blivit kvar.
 
 Under Inställningar → Notiser kan reaktionsnotiser slås av (`set_push_reactions`). Efter att 037 är körd behöver `push-reminders` deployas om, eftersom den nu även läser `push_outbox_due()`.
+
+## Vilotimer, squadträning, veckosammanfattning och vanepåminnelser (041)
+
+`supabase/041_rest_and_squad_push.sql` lägger till två notiser som går genom samma `push_outbox` och Edge Function (ingen ändring i funktionen behövs):
+
+- **Vilan är slut**: iPhone fryser en webbapps timers när den inte syns, så en vilotimer som tar slut med låst skärm hördes aldrig. När en vila startar bokar appen en notis med `schedule_rest_push(sekunder)`. Är appen fortfarande öppen strax innan vilan tar slut avbokas den (`cancel_rest_push()`) och appen ringer själv. Högst en väntande vilonotis per person; notiser som blivit mer än två minuter sena slängs. Ett pg_cron-jobb (`push-rest`, var 5:e sekund) väcker Edge Function bara när en vilonotis är due (`arc_push_rest_due()`).
+- **Någon i squadet har tränat**: när ett automatiskt "… klart"-inlägg skapas får de andra i squadet "Maya har tränat 💪", högst en per person och dag. Slås av med `set_push_squad(false)`.
+- **Veckosammanfattning**: på söndagar vid vald påminnelsetid, "Din vecka ✨ · 3 pass och 5 perfekta dagar". Köas av pg_cron-jobbet `push-weekly` (minut 2 varje timme, `arc_queue_weekly()`), högst en per person och vecka. Slås av med `set_push_weekly(false)`.
+- **Vanepåminnelser**: i en vanas ark väljer man en tid ("remind": "21:00" på vanan, plus "remindText" med namnet på det språk den sattes). pg_cron-jobbet `push-habits` (varje minut, `arc_queue_habit_reminders()`) skickar namnet som notis de dagar vanan gäller, om den inte redan är klar. Högst en per vana och dag; mer än tio minuter sena hoppas över.
+
+Under Inställningar → Ljud och notiser kan varje sort slås av och på, och "Skicka en testnotis" visar en notis direkt på enheten.
+
+Aktivera: kör `041_rest_and_squad_push.sql` i SQL Editor. Den schemalägger själv cron-jobben (`push-rest`, `push-weekly`, `push-habits`) om pg_cron finns (kräver pg_cron 1.5+, vilket Supabase har).
+
+## Notiscentret i appen
+
+Klockan i toppen (`src/inbox.js`) samlar det som redan finns i appen: reaktioner på dina inlägg, squadkompisar som tränat idag, uppdrag och belöningar att hämta, streak i fara och ett pågående pass. Det som har setts sparas på enheten (`arc-inbox-seen`). När en push kommer medan appen är öppen skickar service workern ett meddelande så att flödet hämtas om och klockan tänds direkt.
